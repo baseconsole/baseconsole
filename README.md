@@ -181,6 +181,21 @@ POST /v1/checkpoints/{id}/fork           body: sandbox options (network, budget,
 Both SDKs: `sandbox.checkpoint(namespace)` returns a `Checkpoint` with
 `.fork(...)` (Python) / `bc.forkCheckpoint(id, opts)` (TypeScript).
 
+## Testing
+
+```
+go test ./...
+```
+
+19 tests across `internal/memory`, `internal/guard`, `internal/sandbox` and
+`internal/timetravel`, plus HTTP-level integration tests in `internal/api`
+(spins up the real server with `httptest`, exercises sandbox lifecycle,
+the budget circuit breaker, and checkpoint/fork, all over real HTTP). The
+sandbox and API tests need `bwrap` on the host and skip cleanly if it's
+missing, rather than failing. `.github/workflows/ci.yml` runs all of this
+(plus a TypeScript build and a Python syntax/build check) on every push
+and pull request to `main`.
+
 ## Releasing
 
 Three manual (`workflow_dispatch`) pipelines exist, none have published a

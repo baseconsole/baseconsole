@@ -1,3 +1,3 @@
 module github.com/baseconsole/baseconsole
 
-go 1.27
+go 1.22
