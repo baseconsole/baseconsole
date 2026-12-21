@@ -89,10 +89,8 @@ for exactly that upgrade, but it needs a host with `/dev/kvm` exposed
 returns a clear "not supported on this host" error rather than silently
 falling back to no isolation.
 
-Not implemented yet: per-sandbox CPU/memory limits via cgroups (needs a
-host where the process's own cgroup is delegated, which not every
-environment allows). Versioned memory, budget circuit breakers and
-time-travel fork/replay are all built (see below).
+Versioned memory, budget circuit breakers, time-travel fork/replay, and
+best-effort CPU/memory limits are all built (see below).
 
 ## Versioned memory
 
@@ -143,6 +141,26 @@ POST /v1/sandboxes/{id}/spend           body: {"amount_usd": 0.02, "note": "..."
 GET  /v1/sandboxes/{id}/spend           full spend ledger
 POST /v1/sandboxes/{id}/budget/reset    un-trips the breaker, keeps history
 ```
+
+## Resource limits (CPU/memory)
+
+`max_memory_mb` and `max_cpu_percent` on sandbox creation are enforced via
+cgroup v2, applied to the `bwrap` process (and everything it launches,
+since cgroup membership is inherited) for the duration of each `exec`.
+
+**This needs the host to actually delegate a cgroup to the server's own
+process** (writable `cgroup.subtree_control`), which plain containers,
+most CI runners, and this driver's own original dev environment do not
+grant by default, root or a properly configured systemd slice usually do.
+Rather than silently ignore a requested limit on a host that can't
+enforce it, every `exec` result says the truth: `resource_limits_applied`
+is only `true` if the limit was actually wired up for that run, and
+`resource_limits_note` explains why not when it wasn't. Verified both
+ways: unit tests exercise the actual file-writing logic (`memory.max`,
+`cpu.max`, `pids.max`, `cgroup.procs`) against a fake delegated cgroup,
+and a test against this real host locks in that the honest-failure path
+fires (not a silent success) where delegation is genuinely unavailable,
+which is the case on this project's own dev machine.
 
 ## Time travel: checkpoint and fork
 

@@ -17,6 +17,11 @@ export interface ExecResult {
   stderr: string;
   exitCode: number;
   durationNs: number;
+  /** True only if a requested maxMemoryMb/maxCpuPercent was actually
+   * enforced via cgroups for this exec. False (with resourceLimitsNote
+   * explaining why) if the host doesn't support it. */
+  resourceLimitsApplied: boolean;
+  resourceLimitsNote?: string;
 }
 
 export interface CreateSandboxOptions {
@@ -37,6 +42,8 @@ interface RawExecResult {
   Stderr: string;
   ExitCode: number;
   Duration: number;
+  resource_limits_applied: boolean;
+  resource_limits_note?: string;
 }
 
 interface RawSandbox {
@@ -188,6 +195,8 @@ export class Sandbox {
       stderr: raw.Stderr,
       exitCode: raw.ExitCode,
       durationNs: raw.Duration,
+      resourceLimitsApplied: raw.resource_limits_applied,
+      resourceLimitsNote: raw.resource_limits_note,
     };
   }
 

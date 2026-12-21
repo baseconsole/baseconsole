@@ -32,13 +32,14 @@ import (
 // output pattern most agent tool calls use.
 type BwrapDriver struct {
 	baseDir string
+	cg      *cgroupManager
 
 	mu    sync.RWMutex
 	specs map[string]Spec // sandboxID -> the Spec it was created with
 }
 
 func NewBwrapDriver(baseDir string) *BwrapDriver {
-	return &BwrapDriver{baseDir: baseDir, specs: make(map[string]Spec)}
+	return &BwrapDriver{baseDir: baseDir, cg: newCgroupManager(), specs: make(map[string]Spec)}
 }
 
 func (d *BwrapDriver) Name() string { return "bwrap" }
@@ -169,9 +170,33 @@ func (d *BwrapDriver) Exec(ctx context.Context, sandboxID string, req ExecReques
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 
+	// cgroup limits are applied to the bwrap process itself (and
+	// therefore everything bwrap launches inside the sandbox, since
+	// cgroup membership is inherited by children). We need the PID
+	// before the process has had a chance to do any real work, so this
+	// starts the process rather than using cmd.Run, adds it to the
+	// cgroup immediately, then waits.
+	limitsApplied := false
+	limitsNote := ""
+	cgPath, cgOK, cgErr := d.cg.prepare(sandboxID, spec.MaxMemoryMB, spec.MaxCPUPercent)
+	if cgErr != nil {
+		limitsNote = cgErr.Error()
+	}
+
 	start := time.Now()
-	runErr := cmd.Run()
+	if startErr := cmd.Start(); startErr != nil {
+		return nil, fmt.Errorf("sandbox: start: %w", startErr)
+	}
+	if cgOK {
+		if addErr := d.cg.addPID(cgPath, cmd.Process.Pid); addErr != nil {
+			limitsNote = fmt.Sprintf("created cgroup but failed to add process: %v", addErr)
+		} else {
+			limitsApplied = true
+		}
+	}
+	runErr := cmd.Wait()
 	dur := time.Since(start)
+	d.cg.cleanup(cgPath)
 
 	exitCode := 0
 	if runErr != nil {
@@ -186,10 +211,12 @@ func (d *BwrapDriver) Exec(ctx context.Context, sandboxID string, req ExecReques
 	}
 
 	return &ExecResult{
-		Stdout:   stdout.String(),
-		Stderr:   stderr.String(),
-		ExitCode: exitCode,
-		Duration: dur,
+		Stdout:                stdout.String(),
+		Stderr:                stderr.String(),
+		ExitCode:              exitCode,
+		Duration:              dur,
+		ResourceLimitsApplied: limitsApplied,
+		ResourceLimitsNote:    limitsNote,
 	}, nil
 }
 

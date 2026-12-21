@@ -23,6 +23,8 @@ class ExecResult:
     stderr: str
     exit_code: int
     duration_ns: int
+    resource_limits_applied: bool = False
+    resource_limits_note: str = ""
 
     @classmethod
     def _from_json(cls, data: dict[str, Any]) -> "ExecResult":
@@ -31,6 +33,8 @@ class ExecResult:
             stderr=data.get("Stderr", ""),
             exit_code=data.get("ExitCode", 0),
             duration_ns=data.get("Duration", 0),
+            resource_limits_applied=data.get("resource_limits_applied", False),
+            resource_limits_note=data.get("resource_limits_note", ""),
         )
 
 

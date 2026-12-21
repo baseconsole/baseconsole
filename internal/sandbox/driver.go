@@ -57,6 +57,15 @@ type ExecResult struct {
 	Stderr   string
 	ExitCode int
 	Duration time.Duration
+
+	// ResourceLimitsApplied is true only if a requested MaxMemoryMB or
+	// MaxCPUPercent was actually enforced via cgroups for this exec.
+	// If the spec requested a limit but the host does not allow it
+	// (cgroup delegation is required and not every host grants it),
+	// this is false and ResourceLimitsNote says why, rather than the
+	// caller silently believing a limit that was never enforced.
+	ResourceLimitsApplied bool   `json:"resource_limits_applied"`
+	ResourceLimitsNote    string `json:"resource_limits_note,omitempty"`
 }
 
 // Sandbox is a live, isolated execution context.
