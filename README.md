@@ -205,14 +205,38 @@ Both SDKs: `sandbox.checkpoint(namespace)` returns a `Checkpoint` with
 go test ./...
 ```
 
-19 tests across `internal/memory`, `internal/guard`, `internal/sandbox` and
+29 tests across `internal/memory`, `internal/guard`, `internal/sandbox` and
 `internal/timetravel`, plus HTTP-level integration tests in `internal/api`
-(spins up the real server with `httptest`, exercises sandbox lifecycle,
-the budget circuit breaker, and checkpoint/fork, all over real HTTP). The
-sandbox and API tests need `bwrap` on the host and skip cleanly if it's
-missing, rather than failing. `.github/workflows/ci.yml` runs all of this
-(plus a TypeScript build and a Python syntax/build check) on every push
-and pull request to `main`.
+(spins up the real server with `httptest`, exercises sandbox lifecycle, the
+budget circuit breaker, checkpoint/fork, and API key auth, all over real
+HTTP). The sandbox and API tests need `bwrap` on the host and skip cleanly
+if it's missing, rather than failing.
+
+Both SDKs have their own integration suites that run against a real,
+already-built server binary -- no mocking of the driver, memory store,
+budget breaker, or checkpoints:
+
+```
+# build a server binary once
+go build -o /tmp/baseconsole-server ./cmd/server
+
+# Python SDK
+pip install -e ".[test]"
+BASECONSOLE_SERVER_BIN=/tmp/baseconsole-server python -m pytest -v
+
+# TypeScript SDK
+cd sdk/typescript && npm install && npm run build
+BASECONSOLE_SERVER_BIN=/tmp/baseconsole-server npm run pretest:integration && npm run test:integration
+```
+
+Each suite skips cleanly (rather than failing) if `BASECONSOLE_SERVER_BIN`
+isn't set to a built binary, so `go test`/`npm test` alone still works with
+no Go toolchain around.
+
+`.github/workflows/ci.yml` runs the Go suite, a TypeScript build, a Python
+syntax/build check, and a dedicated `sdk-integration` job that builds one
+server binary and runs both SDKs' integration suites against live instances
+of it, on every push and pull request to `main`.
 
 ## Releasing
 

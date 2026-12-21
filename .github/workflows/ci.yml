@@ -20,7 +20,7 @@ jobs:
       - run: go vet ./...
       - run: go test ./... -v
 
-  typescript-sdk:
+  typescript-build:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -33,7 +33,7 @@ jobs:
       - run: npm install
       - run: npm run build
 
-  python-sdk:
+  python-build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -42,3 +42,46 @@ jobs:
           python-version: "3.11"
       - run: python -m py_compile src/baseconsole/__init__.py src/baseconsole/client.py
       - run: pip install build && python -m build
+
+  # The jobs above only check that each piece compiles. This job is
+  # the thing that actually proves the SDKs work: it builds one real
+  # server binary (bwrap and all), then runs both SDKs' integration
+  # test suites against live instances of it -- real sandboxes, real
+  # exec, real checkpoints/forks, real auth -- not mocks.
+  sdk-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+      - name: Install bubblewrap
+        run: sudo apt-get update && sudo apt-get install -y bubblewrap
+      - name: Build server binary
+        run: go build -o /tmp/baseconsole-server ./cmd/server
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Python SDK + test deps
+        run: pip install -e ".[test]"
+      - name: Run Python SDK integration tests
+        env:
+          BASECONSOLE_SERVER_BIN: /tmp/baseconsole-server
+        run: python -m pytest -v
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install and build TypeScript SDK
+        working-directory: sdk/typescript
+        run: |
+          npm install
+          npm run build
+      - name: Run TypeScript SDK integration tests
+        working-directory: sdk/typescript
+        env:
+          BASECONSOLE_SERVER_BIN: /tmp/baseconsole-server
+        run: |
+          npm run pretest:integration
+          npm run test:integration
