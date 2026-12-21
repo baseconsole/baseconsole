@@ -11,8 +11,10 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
 
 	"github.com/baseconsole/baseconsole/internal/api"
+	"github.com/baseconsole/baseconsole/internal/memory"
 	"github.com/baseconsole/baseconsole/internal/sandbox"
 	"github.com/baseconsole/baseconsole/web"
 )
@@ -32,7 +34,14 @@ func main() {
 	}
 
 	reg := sandbox.NewRegistry()
-	srv := api.NewServer(driver, reg)
+
+	memStore, err := memory.Open(filepath.Join(stateDir, "memory"))
+	if err != nil {
+		log.Fatalf("open memory store: %v", err)
+	}
+	defer memStore.Close()
+
+	srv := api.NewServer(driver, reg, memStore)
 
 	dashboard, err := fs.Sub(web.DashboardFS, "dashboard")
 	if err != nil {

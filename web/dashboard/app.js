@@ -81,3 +81,43 @@ document.getElementById("refresh-btn").addEventListener("click", loadSandboxes);
 loadHealth();
 loadSandboxes();
 setInterval(loadHealth, 10000);
+
+// --- Versioned memory panel ---
+
+const memOutput = document.getElementById("mem-output");
+
+function memNamespace() {
+  return document.getElementById("mem-namespace").value.trim() || "default";
+}
+function memKey() {
+  return document.getElementById("mem-key").value.trim() || "key";
+}
+
+document.getElementById("mem-set-btn").addEventListener("click", async () => {
+  memOutput.hidden = false;
+  try {
+    const raw = document.getElementById("mem-value").value;
+    const value = JSON.parse(raw);
+    const entry = await api(
+      "PUT",
+      `/v1/memory/${memNamespace()}/${memKey()}`,
+      { value },
+    );
+    memOutput.textContent = `set -> version ${entry.Version ?? entry.version}\n${JSON.stringify(entry, null, 2)}`;
+  } catch (e) {
+    memOutput.textContent = `error: ${e.message}`;
+  }
+});
+
+document.getElementById("mem-history-btn").addEventListener("click", async () => {
+  memOutput.hidden = false;
+  try {
+    const history = await api(
+      "GET",
+      `/v1/memory/${memNamespace()}/${memKey()}/history`,
+    );
+    memOutput.textContent = JSON.stringify(history, null, 2);
+  } catch (e) {
+    memOutput.textContent = `error: ${e.message}`;
+  }
+});

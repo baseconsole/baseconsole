@@ -22,6 +22,17 @@
       </div>
       <div id="sandboxes"></div>
     </section>
+    <section class="panel">
+      <h2>Versioned Memory</h2>
+      <div class="actions">
+        <input type="text" id="mem-namespace" placeholder="namespace" value="default" style="max-width:140px" />
+        <input type="text" id="mem-key" placeholder="key" value="plan" style="max-width:140px" />
+        <input type="text" id="mem-value" placeholder='value (JSON, e.g. {"step":1})' value='{"step":1}' />
+        <button id="mem-set-btn">Set</button>
+        <button id="mem-history-btn" class="secondary">History</button>
+      </div>
+      <pre class="output" id="mem-output"></pre>
+    </section>
   </main>
 
   <script src="/app.js"></script>

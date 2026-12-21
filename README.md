@@ -91,8 +91,32 @@ falling back to no isolation.
 
 Not implemented yet: per-sandbox CPU/memory limits via cgroups (needs a
 host where the process's own cgroup is delegated, which not every
-environment allows), budget/spend enforcement (the "Guard" layer),
-versioned memory, and time-travel/replay. Those are next.
+environment allows), budget/spend enforcement (the "Guard" layer), and
+time-travel/replay (forking and re-running execution state). Versioned
+memory is built (see below).
+
+## Versioned memory
+
+`internal/memory` is a key-value store where every write creates a new
+version instead of overwriting the last one. Nothing is deleted by a
+normal write, including `rollback`, which creates a new version carrying
+an old one's value rather than discarding what came after it. It is
+durable across restarts: every write is appended to a per-namespace log
+file on disk before it is acknowledged, and replayed back into memory on
+startup. Verified: set two versions, read history, roll back, confirmed
+the full history survives a server restart untouched.
+
+```
+PUT  /v1/memory/{namespace}/{key}                body: {"value": ...}
+GET  /v1/memory/{namespace}/{key}                 latest version
+GET  /v1/memory/{namespace}/{key}/history
+GET  /v1/memory/{namespace}/{key}/versions/{n}
+POST /v1/memory/{namespace}/{key}/rollback/{n}
+GET  /v1/memory/{namespace}                       list keys
+```
+
+Both SDKs have a `Memory`/`memory()` client (`bc.memory("agent-1").set(...)`),
+and the dashboard has a minimal panel for it.
 
 ## Releasing
 

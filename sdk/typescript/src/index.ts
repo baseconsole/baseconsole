@@ -42,6 +42,69 @@ interface RawSandbox {
   ID: string;
 }
 
+export interface MemoryEntry<T = unknown> {
+  key: string;
+  version: number;
+  value: T;
+  timestamp: string;
+}
+
+/**
+ * Versioned key-value memory for one namespace (usually one agent or
+ * one run). Every set() creates a new version; nothing is ever
+ * overwritten or deleted, including by rollback().
+ */
+export class Memory {
+  readonly namespace: string;
+  private client: BaseConsole;
+
+  constructor(namespace: string, client: BaseConsole) {
+    this.namespace = namespace;
+    this.client = client;
+  }
+
+  async set<T = unknown>(key: string, value: T): Promise<MemoryEntry<T>> {
+    return this.client.request<MemoryEntry<T>>(
+      "PUT",
+      `/v1/memory/${this.namespace}/${key}`,
+      { value },
+    );
+  }
+
+  async get<T = unknown>(key: string): Promise<MemoryEntry<T>> {
+    return this.client.request<MemoryEntry<T>>(
+      "GET",
+      `/v1/memory/${this.namespace}/${key}`,
+    );
+  }
+
+  async getVersion<T = unknown>(key: string, version: number): Promise<MemoryEntry<T>> {
+    return this.client.request<MemoryEntry<T>>(
+      "GET",
+      `/v1/memory/${this.namespace}/${key}/versions/${version}`,
+    );
+  }
+
+  async history<T = unknown>(key: string): Promise<MemoryEntry<T>[]> {
+    return this.client.request<MemoryEntry<T>[]>(
+      "GET",
+      `/v1/memory/${this.namespace}/${key}/history`,
+    );
+  }
+
+  async rollback<T = unknown>(key: string, version: number): Promise<MemoryEntry<T>> {
+    return this.client.request<MemoryEntry<T>>(
+      "POST",
+      `/v1/memory/${this.namespace}/${key}/rollback/${version}`,
+      {},
+    );
+  }
+
+  async keys(): Promise<string[]> {
+    return this.client.request<string[]>("GET", `/v1/memory/${this.namespace}`);
+  }
+}
+
 export class Sandbox {
   readonly id: string;
   private client: BaseConsole;
@@ -101,6 +164,11 @@ export class BaseConsole {
   /** Return a handle to an existing sandbox by ID, without creating one. */
   sandbox(id: string): Sandbox {
     return new Sandbox(id, this);
+  }
+
+  /** Return a handle to a versioned memory namespace. */
+  memory(namespace: string): Memory {
+    return new Memory(namespace, this);
   }
 
   async request<T = unknown>(

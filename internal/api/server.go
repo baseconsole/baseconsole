@@ -10,18 +10,21 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/baseconsole/baseconsole/internal/memory"
 	"github.com/baseconsole/baseconsole/internal/sandbox"
 )
 
 type Server struct {
 	driver sandbox.Driver
 	reg    *sandbox.Registry
+	mem    *memory.Store
 	mux    *http.ServeMux
 }
 
-func NewServer(driver sandbox.Driver, reg *sandbox.Registry) *Server {
-	s := &Server{driver: driver, reg: reg, mux: http.NewServeMux()}
+func NewServer(driver sandbox.Driver, reg *sandbox.Registry, mem *memory.Store) *Server {
+	s := &Server{driver: driver, reg: reg, mem: mem, mux: http.NewServeMux()}
 	s.routes()
+	s.routesMemory()
 	return s
 }
 

@@ -139,3 +139,17 @@ pre.output {
   padding: 20px 0;
   text-align: center;
 }
+
+.panel + .panel { margin-top: 20px; }
+
+input[type="text"] {
+  background: #0d1a15;
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 13px;
+}
+
+#mem-value { flex: 1; }

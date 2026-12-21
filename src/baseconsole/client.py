@@ -35,6 +35,62 @@ class ExecResult:
 
 
 @dataclass
+class MemoryEntry:
+    key: str
+    version: int
+    value: Any
+    timestamp: str
+
+    @classmethod
+    def _from_json(cls, data: dict[str, Any]) -> "MemoryEntry":
+        return cls(
+            key=data["key"],
+            version=data["version"],
+            value=data["value"],
+            timestamp=data["timestamp"],
+        )
+
+
+class Memory:
+    """Versioned key-value memory for one namespace (usually one agent
+    or one run). Every set() creates a new version; nothing is ever
+    overwritten or deleted, including by rollback()."""
+
+    def __init__(self, namespace: str, client: "BaseConsole"):
+        self.namespace = namespace
+        self._client = client
+
+    def set(self, key: str, value: Any) -> MemoryEntry:
+        data = self._client._request(
+            "PUT", f"/v1/memory/{self.namespace}/{key}", {"value": value}
+        )
+        return MemoryEntry._from_json(data)
+
+    def get(self, key: str) -> MemoryEntry:
+        data = self._client._request("GET", f"/v1/memory/{self.namespace}/{key}", None)
+        return MemoryEntry._from_json(data)
+
+    def get_version(self, key: str, version: int) -> MemoryEntry:
+        data = self._client._request(
+            "GET", f"/v1/memory/{self.namespace}/{key}/versions/{version}", None
+        )
+        return MemoryEntry._from_json(data)
+
+    def history(self, key: str) -> list[MemoryEntry]:
+        data = self._client._request("GET", f"/v1/memory/{self.namespace}/{key}/history", None)
+        return [MemoryEntry._from_json(e) for e in data]
+
+    def rollback(self, key: str, version: int) -> MemoryEntry:
+        data = self._client._request(
+            "POST", f"/v1/memory/{self.namespace}/{key}/rollback/{version}", {}
+        )
+        return MemoryEntry._from_json(data)
+
+    def keys(self) -> list[str]:
+        return self._client._request("GET", f"/v1/memory/{self.namespace}", None)
+
+
+@dataclass
 class Sandbox:
     """A handle to a live sandbox. Created via BaseConsole.create_sandbox."""
 
@@ -98,6 +154,10 @@ class BaseConsole:
     def sandbox(self, sandbox_id: str) -> Sandbox:
         """Return a handle to an existing sandbox by ID, without creating one."""
         return Sandbox(id=sandbox_id, _client=self)
+
+    def memory(self, namespace: str) -> Memory:
+        """Return a handle to a versioned memory namespace."""
+        return Memory(namespace=namespace, client=self)
 
     def health(self) -> dict[str, Any]:
         return self._request("GET", "/healthz", None)

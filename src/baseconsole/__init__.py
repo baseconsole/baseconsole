@@ -8,7 +8,7 @@
     sb.destroy()
 """
 
-from .client import BaseConsole, BaseConsoleError, ExecResult, Sandbox
+from .client import BaseConsole, BaseConsoleError, ExecResult, Memory, MemoryEntry, Sandbox
 
 __version__ = "0.1.0"
-__all__ = ["BaseConsole", "BaseConsoleError", "ExecResult", "Sandbox"]
+__all__ = ["BaseConsole", "BaseConsoleError", "ExecResult", "Memory", "MemoryEntry", "Sandbox"]
