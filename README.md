@@ -55,6 +55,17 @@ most modern Linux distros, or install it with your package manager, e.g.
 | DELETE | `/v1/sandboxes/{id}` | destroys a sandbox and its state |
 | POST | `/v1/sandboxes/{id}/exec` | runs a command inside the sandbox, returns stdout/stderr/exit code |
 
+Budget, memory and checkpoint/fork routes are documented in their own
+sections below. The full API, every route and response field included,
+is specified in [`docs/openapi.yaml`](docs/openapi.yaml) (OpenAPI 3.1) -
+generated from the actual handlers and checked field-by-field against a
+live server, not written from a design doc. It also flags one wart worth
+knowing if you're calling the API directly instead of through an SDK:
+sandbox/exec responses use Go's default capitalized field names (`ID`,
+`Stdout`, `ExitCode`, ...) while budget/memory/checkpoint responses use
+explicit `snake_case` tags (`sandbox_id`, `memory_namespace`, ...). All
+three SDKs already handle this; a raw HTTP client needs to know it.
+
 ### Using the SDKs
 
 Python:
