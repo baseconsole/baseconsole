@@ -1,0 +1,14 @@
+# Go
+/bin/
+*.exe
+*.test
+
+# Python
+__pycache__/
+*.pyc
+dist/
+build/
+*.egg-info/
+
+# Node
+node_modules/

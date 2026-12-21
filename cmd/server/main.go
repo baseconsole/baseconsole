@@ -1,0 +1,41 @@
+// Command server runs the BaseConsole control-plane API: create
+// sandboxes, run commands inside them, tear them down. This is the
+// first real slice of the product, not a demo: the isolation is
+// genuine (Linux namespaces via bubblewrap), it just is not yet the
+// hardware-virtualized isolation the long-term roadmap calls for.
+package main
+
+import (
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+
+	"github.com/baseconsole/baseconsole/internal/api"
+	"github.com/baseconsole/baseconsole/internal/sandbox"
+)
+
+func main() {
+	stateDir := os.Getenv("BASECONSOLE_STATE_DIR")
+	if stateDir == "" {
+		stateDir = "/tmp/baseconsole/sandboxes"
+	}
+	if err := os.MkdirAll(stateDir, 0o700); err != nil {
+		log.Fatalf("create state dir %s: %v", stateDir, err)
+	}
+
+	driver := sandbox.NewBwrapDriver(stateDir)
+	if err := driver.Available(); err != nil {
+		log.Fatalf("sandbox driver unavailable: %v", err)
+	}
+
+	reg := sandbox.NewRegistry()
+	srv := api.NewServer(driver, reg)
+
+	addr := os.Getenv("BASECONSOLE_ADDR")
+	if addr == "" {
+		addr = ":8080"
+	}
+	fmt.Printf("baseconsole server listening on %s (driver: %s, state: %s)\n", addr, driver.Name(), stateDir)
+	log.Fatal(http.ListenAndServe(addr, srv))
+}

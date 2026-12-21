@@ -1,0 +1,150 @@
+// Package api exposes the sandbox control plane over HTTP. V1 is
+// intentionally one resource (sandboxes) with three verbs; memory,
+// time-travel and budget enforcement are separate packages that will
+// get their own routes once they exist, rather than being faked here.
+package api
+
+import (
+	"encoding/json"
+	"log"
+	"net/http"
+	"time"
+
+	"github.com/baseconsole/baseconsole/internal/sandbox"
+)
+
+type Server struct {
+	driver sandbox.Driver
+	reg    *sandbox.Registry
+	mux    *http.ServeMux
+}
+
+func NewServer(driver sandbox.Driver, reg *sandbox.Registry) *Server {
+	s := &Server{driver: driver, reg: reg, mux: http.NewServeMux()}
+	s.routes()
+	return s
+}
+
+func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	s.mux.ServeHTTP(w, r)
+}
+
+func (s *Server) routes() {
+	s.mux.HandleFunc("GET /healthz", s.handleHealth)
+	s.mux.HandleFunc("POST /v1/sandboxes", s.handleCreate)
+	s.mux.HandleFunc("GET /v1/sandboxes/{id}", s.handleGet)
+	s.mux.HandleFunc("DELETE /v1/sandboxes/{id}", s.handleDelete)
+	s.mux.HandleFunc("POST /v1/sandboxes/{id}/exec", s.handleExec)
+}
+
+func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]string{
+		"status": "ok",
+		"driver": s.driver.Name(),
+	})
+}
+
+type createSandboxRequest struct {
+	Image         string  `json:"image,omitempty"`
+	AllowNetwork  bool    `json:"allow_network,omitempty"`
+	MaxMemoryMB   int     `json:"max_memory_mb,omitempty"`
+	MaxCPUPercent int     `json:"max_cpu_percent,omitempty"`
+	MaxBudgetUSD  float64 `json:"max_budget_usd,omitempty"`
+}
+
+func (s *Server) handleCreate(w http.ResponseWriter, r *http.Request) {
+	var req createSandboxRequest
+	if r.Body != nil {
+		_ = json.NewDecoder(r.Body).Decode(&req) // empty body is a valid "use defaults" request
+	}
+	spec := sandbox.Spec{
+		Image:         req.Image,
+		AllowNetwork:  req.AllowNetwork,
+		MaxMemoryMB:   req.MaxMemoryMB,
+		MaxCPUPercent: req.MaxCPUPercent,
+		MaxBudgetUSD:  req.MaxBudgetUSD,
+	}
+	sb, err := s.driver.Create(r.Context(), spec)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	s.reg.Put(sb)
+	writeJSON(w, http.StatusCreated, sb)
+}
+
+func (s *Server) handleGet(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	sb, ok := s.reg.Get(id)
+	if !ok {
+		writeError(w, http.StatusNotFound, sandbox.ErrNotFound)
+		return
+	}
+	writeJSON(w, http.StatusOK, sb)
+}
+
+func (s *Server) handleDelete(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if _, ok := s.reg.Get(id); !ok {
+		writeError(w, http.StatusNotFound, sandbox.ErrNotFound)
+		return
+	}
+	if err := s.driver.Destroy(r.Context(), id); err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	s.reg.Delete(id)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+type execRequest struct {
+	Cmd        []string `json:"cmd"`
+	Env        []string `json:"env,omitempty"`
+	TimeoutSec int      `json:"timeout_sec,omitempty"`
+}
+
+func (s *Server) handleExec(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if _, ok := s.reg.Get(id); !ok {
+		writeError(w, http.StatusNotFound, sandbox.ErrNotFound)
+		return
+	}
+	var req execRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	if len(req.Cmd) == 0 {
+		writeError(w, http.StatusBadRequest, errNoCommand)
+		return
+	}
+	timeout := time.Duration(req.TimeoutSec) * time.Second
+	result, err := s.driver.Exec(r.Context(), id, sandbox.ExecRequest{
+		Cmd:     req.Cmd,
+		Env:     req.Env,
+		Timeout: timeout,
+	})
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
+}
+
+var errNoCommand = jsonErr("cmd must not be empty")
+
+type jsonErr string
+
+func (e jsonErr) Error() string { return string(e) }
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	if err := json.NewEncoder(w).Encode(v); err != nil {
+		log.Printf("api: encode response: %v", err)
+	}
+}
+
+func writeError(w http.ResponseWriter, status int, err error) {
+	writeJSON(w, status, map[string]string{"error": err.Error()})
+}
