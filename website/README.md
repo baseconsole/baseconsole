@@ -105,33 +105,27 @@ verified-compatible version, or switching to Cloudflare Workers with
 OpenNext's Cloudflare adapter instead (a different, more actively
 maintained path for very new Next versions). This was not verified as
 part of this scaffold - I did not have a way to run `npm install` /
-`npm run build` in this environment (see the OneDrive note below), so
-treat "it builds for Cloudflare" as unverified until you've run it.
+`npm run build` here (see the note below), so treat "it builds for
+Cloudflare" as unverified until you've run it yourself.
 
-## Important: move this out of OneDrive before you `npm install`
+## Run `npm install` from a normal local terminal, not through Claude
 
-This folder is synced through OneDrive (`...\Desktop\BaseConsole`).
-Node.js projects generate `node_modules` - tens of thousands of small
-files - and OneDrive's real-time sync actively fights with npm's own
-file operations on folders like that: installs can fail outright with
-file-lock errors (`ENOTEMPTY`, `EBUSY`), or just become extremely slow,
-and in the worst case corrupt the `node_modules` tree partway through
-an install. This is a well-known failure mode for Node + OneDrive (the
-same applies to Dropbox and Google Drive's sync clients), not specific
-to anything done here.
+This folder (`C:\Users\user\baseconsole`) is a plain local folder, not
+cloud-synced - an earlier version of this note wrongly blamed OneDrive
+for the install failures seen while writing this scaffold; that was a
+misdiagnosis and has been corrected here.
 
-Before running `npm install` yourself:
+The real cause: `npm install` was attempted through Claude's remote
+device bridge, which reads and writes this folder over a bridged
+connection rather than local disk I/O. A Next.js install creates
+`node_modules` - tens of thousands of small files - and that bridge is
+documented to be slow for bulk file operations on Windows; in this
+case it was slow enough to produce file-rename races (`ENOTEMPTY`)
+partway through the install, not a sync-service conflict.
 
-1. Either move the whole `baseconsole` working copy to a plain local
-   folder outside OneDrive (e.g. `C:\dev\baseconsole`) and keep
-   pushing/pulling from there, or
-2. At minimum, right-click the `website` folder in OneDrive and choose
-   to exclude it from sync (OneDrive's "Files On-Demand" settings, or
-   pause sync entirely while you run `npm install`).
-
-Option 1 is the one actually recommended for ongoing development - a
-git working copy with a `node_modules` folder inside a cloud-sync
-folder is a recurring source of exactly this kind of corruption, not a
-one-time glitch. `git`, `node_modules`, and OneDrive's sync agent all
-do their own file-locking and atomic-rename tricks, and they don't
-coordinate with each other.
+The fix is simple: just run `npm install` yourself in a normal
+PowerShell/Command Prompt window on this machine, as you would for any
+other Node project. Local disk I/O has none of the bridge's latency,
+so this should be fast and uneventful. Only use the bridge (i.e. ask
+Claude to run it) for occasional single-file edits here, not bulk
+package installs.
