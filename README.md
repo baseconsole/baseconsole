@@ -21,6 +21,13 @@ monorepo: the Go control-plane server, SDKs and the dashboard all live here.
 - `sdk/typescript` - the TypeScript SDK (`npm install @baseconsole/sdk`,
   once published). Same shape as the Python client, uses the global
   `fetch`.
+- `sdk/go` - the Go SDK (`go get github.com/baseconsole/baseconsole/sdk/go`).
+  Its own Go module (separate `go.mod`), since Go's internal-package rule
+  would otherwise block an external importer from using anything under
+  `internal/`. Same shape as the other two, dependency-free (`net/http` +
+  `encoding/json`). No separate publish step needed: Go modules are
+  resolved straight from git tags, so a tagged release here is all that's
+  required once the project is ready to version one.
 - `.github/workflows/` - release pipelines for PyPI, npm and GHCR (Docker),
   all `workflow_dispatch` (manual trigger), none have been run as a real
   publish yet beyond the PyPI placeholder.
@@ -72,8 +79,20 @@ console.log((await sb.exec(["echo", "hello"])).stdout);
 await sb.destroy();
 ```
 
-Both are verified against a running server, not just written against the
-API shape on paper.
+Go:
+
+```go
+import baseconsole "github.com/baseconsole/baseconsole/sdk/go"
+
+bc := baseconsole.New("http://localhost:8080", baseconsole.Options{})
+sb, _ := bc.CreateSandbox(baseconsole.CreateSandboxOptions{})
+result, _ := sb.Exec([]string{"echo", "hello"}, baseconsole.ExecOptions{})
+fmt.Println(result.Stdout)
+sb.Destroy()
+```
+
+All three are verified against a running server, not just written against
+the API shape on paper.
 
 ## Isolation: what's real and what isn't yet
 
@@ -196,8 +215,9 @@ GET  /v1/checkpoints/{id}
 POST /v1/checkpoints/{id}/fork           body: sandbox options (network, budget, ...)
 ```
 
-Both SDKs: `sandbox.checkpoint(namespace)` returns a `Checkpoint` with
-`.fork(...)` (Python) / `bc.forkCheckpoint(id, opts)` (TypeScript).
+All three SDKs: `sandbox.checkpoint(namespace)` returns a `Checkpoint` with
+`.fork(...)` (Python) / `bc.forkCheckpoint(id, opts)` (TypeScript) /
+`checkpoint.Fork(opts)` (Go).
 
 ## Testing
 
@@ -212,7 +232,7 @@ budget circuit breaker, checkpoint/fork, and API key auth, all over real
 HTTP). The sandbox and API tests need `bwrap` on the host and skip cleanly
 if it's missing, rather than failing.
 
-Both SDKs have their own integration suites that run against a real,
+All three SDKs have their own integration suites that run against a real,
 already-built server binary -- no mocking of the driver, memory store,
 budget breaker, or checkpoints:
 
@@ -227,16 +247,22 @@ BASECONSOLE_SERVER_BIN=/tmp/baseconsole-server python -m pytest -v
 # TypeScript SDK
 cd sdk/typescript && npm install && npm run build
 BASECONSOLE_SERVER_BIN=/tmp/baseconsole-server npm run pretest:integration && npm run test:integration
+
+# Go SDK
+cd sdk/go && BASECONSOLE_SERVER_BIN=/tmp/baseconsole-server go test ./... -v
 ```
 
 Each suite skips cleanly (rather than failing) if `BASECONSOLE_SERVER_BIN`
 isn't set to a built binary, so `go test`/`npm test` alone still works with
-no Go toolchain around.
+no Go toolchain around (and, for the Go SDK specifically, `go test ./...`
+from its own directory always works standalone since it's a separate
+module from the server).
 
-`.github/workflows/ci.yml` runs the Go suite, a TypeScript build, a Python
-syntax/build check, and a dedicated `sdk-integration` job that builds one
-server binary and runs both SDKs' integration suites against live instances
-of it, on every push and pull request to `main`.
+`.github/workflows/ci.yml` runs the Go server suite, a TypeScript build, a
+Python syntax/build check, a Go SDK compile/vet check, and a dedicated
+`sdk-integration` job that builds one server binary and runs all three
+SDKs' integration suites against live instances of it, on every push and
+pull request to `main`.
 
 ## Releasing
 

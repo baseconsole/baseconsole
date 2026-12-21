@@ -43,9 +43,22 @@ jobs:
       - run: python -m py_compile src/baseconsole/__init__.py src/baseconsole/client.py
       - run: pip install build && python -m build
 
+  go-sdk-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sdk/go
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+      - run: go build ./...
+      - run: go vet ./...
+
   # The jobs above only check that each piece compiles. This job is
   # the thing that actually proves the SDKs work: it builds one real
-  # server binary (bwrap and all), then runs both SDKs' integration
+  # server binary (bwrap and all), then runs all three SDKs' integration
   # test suites against live instances of it -- real sandboxes, real
   # exec, real checkpoints/forks, real auth -- not mocks.
   sdk-integration:
@@ -85,3 +98,9 @@ jobs:
         run: |
           npm run pretest:integration
           npm run test:integration
+
+      - name: Run Go SDK integration tests
+        working-directory: sdk/go
+        env:
+          BASECONSOLE_SERVER_BIN: /tmp/baseconsole-server
+        run: go test ./... -v
