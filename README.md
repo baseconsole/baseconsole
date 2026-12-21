@@ -39,6 +39,15 @@ go build -o baseconsole-server ./cmd/server
 BASECONSOLE_ADDR=:8080 BASECONSOLE_STATE_DIR=/tmp/baseconsole-sandboxes ./baseconsole-server
 ```
 
+`BASECONSOLE_DRIVER` picks the sandbox backend: `bwrap` (the default,
+also used if the variable is unset) or `firecracker`. Firecracker is
+not implemented yet - selecting it fails fast at startup with an
+honest "not supported on this host" error rather than silently
+falling back to no isolation, since it needs a host with `/dev/kvm`
+exposed (bare metal, or a cloud VM with nested virtualization on),
+which this driver cannot detect as present on its own. An unrecognized
+value is also rejected at startup, rather than silently defaulting.
+
 Then open `http://localhost:8080` for the dashboard, or use the API
 directly. Requires `bwrap` (bubblewrap) on PATH; it ships by default on
 most modern Linux distros, or install it with your package manager, e.g.
@@ -117,7 +126,11 @@ A `FirecrackerDriver` exists as a stub (`internal/sandbox/firecracker.go`)
 for exactly that upgrade, but it needs a host with `/dev/kvm` exposed
 (bare metal or a cloud VM with nested virtualization on). It deliberately
 returns a clear "not supported on this host" error rather than silently
-falling back to no isolation.
+falling back to no isolation. It is reachable today via
+`BASECONSOLE_DRIVER=firecracker` (see "Running the server" above) so
+the fail-fast path is exercised by config, not just by reading the
+source; actually running sandboxes on it still needs the
+implementation itself, which has not been written.
 
 Versioned memory, budget circuit breakers, time-travel fork/replay, and
 best-effort CPU/memory limits are all built (see below).

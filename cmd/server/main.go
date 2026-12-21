@@ -30,7 +30,10 @@ func main() {
 		log.Fatalf("create state dir %s: %v", stateDir, err)
 	}
 
-	driver := sandbox.NewBwrapDriver(stateDir)
+	driver, err := selectDriver(os.Getenv("BASECONSOLE_DRIVER"), stateDir)
+	if err != nil {
+		log.Fatalf("select sandbox driver: %v", err)
+	}
 	if err := driver.Available(); err != nil {
 		log.Fatalf("sandbox driver unavailable: %v", err)
 	}
