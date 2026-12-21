@@ -110,6 +110,53 @@ class BudgetStatus:
 
 
 @dataclass
+class Checkpoint:
+    id: str
+    sandbox_id: str
+    memory_namespace: str
+    memory_versions: dict[str, int]
+    created_at: str
+    _client: "BaseConsole" = field(repr=False, default=None)
+
+    @classmethod
+    def _from_json(cls, data: dict[str, Any], client: "BaseConsole" = None) -> "Checkpoint":
+        return cls(
+            id=data["id"],
+            sandbox_id=data["sandbox_id"],
+            memory_namespace=data["memory_namespace"],
+            memory_versions=data["memory_versions"],
+            created_at=data["created_at"],
+            _client=client,
+        )
+
+    def fork(
+        self,
+        allow_network: bool = False,
+        max_memory_mb: int = 0,
+        max_cpu_percent: int = 0,
+        max_budget_usd: float = 0.0,
+    ) -> tuple[Sandbox, str]:
+        """Create a brand new sandbox seeded from this checkpoint: its
+        filesystem restored from the snapshot, and a new memory namespace
+        seeded from the pinned key versions. Returns (sandbox, memory_namespace).
+        The fork is fully independent from here on: nothing written to
+        either side affects the other.
+        """
+        data = self._client._request(
+            "POST",
+            f"/v1/checkpoints/{self.id}/fork",
+            {
+                "allow_network": allow_network,
+                "max_memory_mb": max_memory_mb,
+                "max_cpu_percent": max_cpu_percent,
+                "max_budget_usd": max_budget_usd,
+            },
+        )
+        sb = Sandbox(id=data["sandbox"]["ID"], _client=self._client)
+        return sb, data["memory_namespace"]
+
+
+@dataclass
 class Sandbox:
     """A handle to a live sandbox. Created via BaseConsole.create_sandbox."""
 
@@ -160,6 +207,16 @@ class Sandbox:
         data = self._client._request("POST", f"/v1/sandboxes/{self.id}/budget/reset", {})
         return BudgetStatus._from_json(data)
 
+    def checkpoint(self, memory_namespace: str) -> "Checkpoint":
+        """Snapshot this sandbox's filesystem plus the current version of
+        every key in memory_namespace. fork() later recreates exactly this
+        point, however much the original sandbox and namespace change after.
+        """
+        data = self._client._request(
+            "POST", f"/v1/sandboxes/{self.id}/checkpoints", {"memory_namespace": memory_namespace}
+        )
+        return Checkpoint._from_json(data, client=self._client)
+
 
 class BaseConsole:
     """Client for a BaseConsole control-plane server.
@@ -200,6 +257,11 @@ class BaseConsole:
     def memory(self, namespace: str) -> Memory:
         """Return a handle to a versioned memory namespace."""
         return Memory(namespace=namespace, client=self)
+
+    def checkpoint(self, checkpoint_id: str) -> Checkpoint:
+        """Look up an existing checkpoint by ID (e.g. to fork() it later)."""
+        data = self._request("GET", f"/v1/checkpoints/{checkpoint_id}", None)
+        return Checkpoint._from_json(data, client=self)
 
     def health(self) -> dict[str, Any]:
         return self._request("GET", "/healthz", None)

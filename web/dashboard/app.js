@@ -98,6 +98,28 @@ function renderCard(sb) {
     await loadSandboxes();
   });
 
+  const ttRow = document.createElement("div");
+  ttRow.className = "exec-row";
+  ttRow.innerHTML = `
+    <input type="text" class="cp-namespace" placeholder="memory namespace to checkpoint" value="default" />
+    <button class="secondary checkpoint-btn">Checkpoint</button>
+  `;
+  card.appendChild(ttRow);
+
+  ttRow.querySelector(".checkpoint-btn").addEventListener("click", async () => {
+    try {
+      const ns = ttRow.querySelector(".cp-namespace").value.trim() || "default";
+      const cp = await api("POST", `/v1/sandboxes/${sb.ID}/checkpoints`, { memory_namespace: ns });
+      const fork = await api("POST", `/v1/checkpoints/${cp.id}/fork`, {});
+      output.hidden = false;
+      output.textContent = `checkpoint ${cp.id} created, forked into new sandbox ${fork.sandbox.ID} (memory namespace ${fork.memory_namespace}).\nRefresh to see the forked sandbox below.`;
+      await loadSandboxes();
+    } catch (e) {
+      output.hidden = false;
+      output.textContent = `error: ${e.message}`;
+    }
+  });
+
   return card;
 }
 

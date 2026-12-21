@@ -13,21 +13,24 @@ import (
 	"github.com/baseconsole/baseconsole/internal/guard"
 	"github.com/baseconsole/baseconsole/internal/memory"
 	"github.com/baseconsole/baseconsole/internal/sandbox"
+	"github.com/baseconsole/baseconsole/internal/timetravel"
 )
 
 type Server struct {
-	driver sandbox.Driver
-	reg    *sandbox.Registry
-	mem    *memory.Store
-	guard  *guard.Guard
-	mux    *http.ServeMux
+	driver      sandbox.Driver
+	reg         *sandbox.Registry
+	mem         *memory.Store
+	guard       *guard.Guard
+	checkpoints *timetravel.Store
+	mux         *http.ServeMux
 }
 
-func NewServer(driver sandbox.Driver, reg *sandbox.Registry, mem *memory.Store, g *guard.Guard) *Server {
-	s := &Server{driver: driver, reg: reg, mem: mem, guard: g, mux: http.NewServeMux()}
+func NewServer(driver sandbox.Driver, reg *sandbox.Registry, mem *memory.Store, g *guard.Guard, checkpoints *timetravel.Store) *Server {
+	s := &Server{driver: driver, reg: reg, mem: mem, guard: g, checkpoints: checkpoints, mux: http.NewServeMux()}
 	s.routes()
 	s.routesMemory()
 	s.routesBudget()
+	s.routeCheckpoints()
 	return s
 }
 

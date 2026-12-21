@@ -17,6 +17,7 @@ import (
 	"github.com/baseconsole/baseconsole/internal/guard"
 	"github.com/baseconsole/baseconsole/internal/memory"
 	"github.com/baseconsole/baseconsole/internal/sandbox"
+	"github.com/baseconsole/baseconsole/internal/timetravel"
 	"github.com/baseconsole/baseconsole/web"
 )
 
@@ -42,7 +43,12 @@ func main() {
 	}
 	defer memStore.Close()
 
-	srv := api.NewServer(driver, reg, memStore, guard.New())
+	checkpoints, err := timetravel.Open(filepath.Join(stateDir, "checkpoints"))
+	if err != nil {
+		log.Fatalf("open checkpoint store: %v", err)
+	}
+
+	srv := api.NewServer(driver, reg, memStore, guard.New(), checkpoints)
 
 	dashboard, err := fs.Sub(web.DashboardFS, "dashboard")
 	if err != nil {

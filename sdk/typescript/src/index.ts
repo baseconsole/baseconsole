@@ -132,6 +132,37 @@ function fromRawBudget(raw: RawBudgetStatus): BudgetStatus {
   };
 }
 
+export interface Checkpoint {
+  id: string;
+  sandboxId: string;
+  memoryNamespace: string;
+  memoryVersions: Record<string, number>;
+  createdAt: string;
+}
+
+interface RawCheckpoint {
+  id: string;
+  sandbox_id: string;
+  memory_namespace: string;
+  memory_versions: Record<string, number>;
+  created_at: string;
+}
+
+function fromRawCheckpoint(raw: RawCheckpoint): Checkpoint {
+  return {
+    id: raw.id,
+    sandboxId: raw.sandbox_id,
+    memoryNamespace: raw.memory_namespace,
+    memoryVersions: raw.memory_versions,
+    createdAt: raw.created_at,
+  };
+}
+
+export interface ForkResult {
+  sandbox: Sandbox;
+  memoryNamespace: string;
+}
+
 export class Sandbox {
   readonly id: string;
   private client: BaseConsole;
@@ -199,6 +230,21 @@ export class Sandbox {
     );
     return fromRawBudget(raw);
   }
+
+  /**
+   * Snapshot this sandbox's filesystem plus the current version of every
+   * key in memoryNamespace. fork() on the result later recreates exactly
+   * this point, however much the original sandbox and namespace change
+   * after.
+   */
+  async checkpoint(memoryNamespace: string): Promise<Checkpoint> {
+    const raw = await this.client.request<RawCheckpoint>(
+      "POST",
+      `/v1/sandboxes/${this.id}/checkpoints`,
+      { memory_namespace: memoryNamespace },
+    );
+    return fromRawCheckpoint(raw);
+  }
 }
 
 export class BaseConsole {
@@ -231,6 +277,34 @@ export class BaseConsole {
   /** Return a handle to a versioned memory namespace. */
   memory(namespace: string): Memory {
     return new Memory(namespace, this);
+  }
+
+  /** Look up an existing checkpoint by ID. */
+  async getCheckpoint(id: string): Promise<Checkpoint> {
+    const raw = await this.request<RawCheckpoint>("GET", `/v1/checkpoints/${id}`);
+    return fromRawCheckpoint(raw);
+  }
+
+  /**
+   * Create a brand new sandbox seeded from a checkpoint: its filesystem
+   * restored from the snapshot, and a new memory namespace seeded from
+   * the pinned key versions. The fork is fully independent from here on.
+   */
+  async forkCheckpoint(checkpointId: string, opts: CreateSandboxOptions = {}): Promise<ForkResult> {
+    const raw = await this.request<{ sandbox: RawSandbox; memory_namespace: string }>(
+      "POST",
+      `/v1/checkpoints/${checkpointId}/fork`,
+      {
+        allow_network: opts.allowNetwork ?? false,
+        max_memory_mb: opts.maxMemoryMb ?? 0,
+        max_cpu_percent: opts.maxCpuPercent ?? 0,
+        max_budget_usd: opts.maxBudgetUsd ?? 0,
+      },
+    );
+    return {
+      sandbox: new Sandbox(raw.sandbox.ID, this),
+      memoryNamespace: raw.memory_namespace,
+    };
   }
 
   async request<T = unknown>(

@@ -54,6 +54,15 @@ func (d *BwrapDriver) workDir(id string) string {
 	return filepath.Join(d.baseDir, id)
 }
 
+// WorkDir exposes the host path backing a sandbox's /work state.
+// It is not part of the Driver interface (a future Firecracker driver
+// has no equivalent host-visible directory), so callers that need it
+// for filesystem checkpointing, like internal/timetravel, must type-
+// assert for it rather than assume every driver supports it.
+func (d *BwrapDriver) WorkDir(id string) string {
+	return d.workDir(id)
+}
+
 func (d *BwrapDriver) Create(ctx context.Context, spec Spec) (*Sandbox, error) {
 	id := NewID("sb")
 	if err := os.MkdirAll(d.workDir(id), 0o700); err != nil {

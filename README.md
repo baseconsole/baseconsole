@@ -91,9 +91,8 @@ falling back to no isolation.
 
 Not implemented yet: per-sandbox CPU/memory limits via cgroups (needs a
 host where the process's own cgroup is delegated, which not every
-environment allows), and time-travel/replay (forking and re-running
-execution state). Versioned memory and budget circuit breakers are both
-built (see below).
+environment allows). Versioned memory, budget circuit breakers and
+time-travel fork/replay are all built (see below).
 
 ## Versioned memory
 
@@ -144,6 +143,43 @@ POST /v1/sandboxes/{id}/spend           body: {"amount_usd": 0.02, "note": "..."
 GET  /v1/sandboxes/{id}/spend           full spend ledger
 POST /v1/sandboxes/{id}/budget/reset    un-trips the breaker, keeps history
 ```
+
+## Time travel: checkpoint and fork
+
+`internal/timetravel` lets you snapshot a sandbox's state and later fork
+a brand new, fully independent sandbox from exactly that point, however
+much the original has changed since. A checkpoint captures two things:
+a copy of the sandbox's working directory, and the current version
+number of every key in a memory namespace you name. Forking copies that
+filesystem snapshot into a new sandbox and seeds a brand new memory
+namespace from the pinned key versions; from that moment the fork and
+the original evolve completely independently.
+
+This is "copy at checkpoint/fork time", not literal copy-on-write at the
+block or page level the term usually implies. For the small, mostly-text
+working directories agent tool calls produce, plain copying is simple,
+correct, and fast enough; it will not scale the way a real COW block
+device would for large binary state, and only regular files and
+directories are handled (no symlinks or special files).
+
+Only the `bwrap` driver supports this right now, since it needs a
+host-visible working directory to copy; a future `FirecrackerDriver`
+would need its own VM-level snapshot mechanism instead.
+
+Verified end to end: wrote a file and a memory key, checkpointed,
+advanced the original sandbox past the checkpoint, forked, and confirmed
+the fork saw only the pre-checkpoint state while the original kept its
+later state, then diverged the fork further and confirmed the original
+was untouched by that too.
+
+```
+POST /v1/sandboxes/{id}/checkpoints     body: {"memory_namespace": "agent-1"}
+GET  /v1/checkpoints/{id}
+POST /v1/checkpoints/{id}/fork           body: sandbox options (network, budget, ...)
+```
+
+Both SDKs: `sandbox.checkpoint(namespace)` returns a `Checkpoint` with
+`.fork(...)` (Python) / `bc.forkCheckpoint(id, opts)` (TypeScript).
 
 ## Releasing
 
