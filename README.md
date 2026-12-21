@@ -31,6 +31,11 @@ monorepo: the Go control-plane server, SDKs and the dashboard all live here.
 - `.github/workflows/` - release pipelines for PyPI, npm and GHCR (Docker),
   all `workflow_dispatch` (manual trigger), none have been run as a real
   publish yet beyond the PyPI placeholder.
+- `website` - the product site (Next.js): landing page, pricing, GitHub
+  sign-in, gated dashboard. A separate stack and deploy pipeline
+  (Cloudflare Pages) from everything else here - see `website/README.md`
+  before touching it, especially the note on why this folder must not
+  stay inside a OneDrive-synced path once you run `npm install`.
 
 ## Running the server
 

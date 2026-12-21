@@ -1,0 +1,11 @@
+# Cloudflare Pages config for the BaseConsole website. Most Pages
+# settings (build command, output directory, env vars) are set in the
+# dashboard when you connect the GitHub repo - see website/README.md -
+# this file covers what Pages reads automatically from the repo root
+# of the connected project (set "Root directory" to "website" in the
+# Pages project settings, since this lives alongside the Go server).
+name = "baseconsole-website"
+compatibility_date = "2026-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+pages_build_output_dir = ".vercel/output/static"
