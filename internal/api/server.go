@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/baseconsole/baseconsole/internal/guard"
@@ -23,6 +24,7 @@ type Server struct {
 	guard       *guard.Guard
 	checkpoints *timetravel.Store
 	mux         *http.ServeMux
+	apiKey      string
 }
 
 func NewServer(driver sandbox.Driver, reg *sandbox.Registry, mem *memory.Store, g *guard.Guard, checkpoints *timetravel.Store) *Server {
@@ -34,7 +36,21 @@ func NewServer(driver sandbox.Driver, reg *sandbox.Registry, mem *memory.Store, 
 	return s
 }
 
+// SetAPIKey turns on bearer-token auth for every /v1/... route. Leave
+// it unset (the default) to run with no auth at all, appropriate only
+// for local development or a network-isolated host. /healthz and the
+// dashboard's static assets are never gated by it, so health checks
+// and the page shell itself work before anyone has a key; the
+// dashboard's own API calls still need one once this is set.
+func (s *Server) SetAPIKey(key string) {
+	s.apiKey = key
+}
+
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if s.apiKey != "" && strings.HasPrefix(r.URL.Path, "/v1/") {
+		requireAuth(s.apiKey, s.mux).ServeHTTP(w, r)
+		return
+	}
 	s.mux.ServeHTTP(w, r)
 }
 

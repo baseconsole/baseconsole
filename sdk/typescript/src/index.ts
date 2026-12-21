@@ -256,11 +256,17 @@ export class Sandbox {
   }
 }
 
+export interface BaseConsoleOptions {
+  apiKey?: string;
+}
+
 export class BaseConsole {
   private baseUrl: string;
+  private apiKey?: string;
 
-  constructor(baseUrl = "http://localhost:8080") {
+  constructor(baseUrl = "http://localhost:8080", opts: BaseConsoleOptions = {}) {
     this.baseUrl = baseUrl.replace(/\/+$/, "");
+    this.apiKey = opts.apiKey;
   }
 
   async health(): Promise<{ status: string; driver: string }> {
@@ -321,9 +327,13 @@ export class BaseConsole {
     path: string,
     payload?: unknown,
   ): Promise<T> {
+    const headers: Record<string, string> = {};
+    if (payload !== undefined) headers["Content-Type"] = "application/json";
+    if (this.apiKey) headers["Authorization"] = `Bearer ${this.apiKey}`;
+
     const res = await fetch(`${this.baseUrl}${path}`, {
       method,
-      headers: payload !== undefined ? { "Content-Type": "application/json" } : undefined,
+      headers: Object.keys(headers).length ? headers : undefined,
       body: payload !== undefined ? JSON.stringify(payload) : undefined,
     });
     const text = await res.text();

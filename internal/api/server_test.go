@@ -13,15 +13,24 @@ import (
 	"github.com/baseconsole/baseconsole/internal/timetravel"
 )
 
-// newTestServer wires up the same dependency graph cmd/server/main.go
-// does, against temp dirs, and skips if the bwrap driver isn't
-// available on this host (mirroring internal/sandbox's own test skip).
-func newTestServer(t *testing.T) *httptest.Server {
+// newAvailableDriverOrSkip returns a BwrapDriver, or skips the test if
+// bwrap isn't available on this host (mirroring internal/sandbox's own
+// test skip).
+func newAvailableDriverOrSkip(t *testing.T) *sandbox.BwrapDriver {
 	t.Helper()
 	driver := sandbox.NewBwrapDriver(t.TempDir())
 	if err := driver.Available(); err != nil {
 		t.Skipf("bwrap not available: %v", err)
 	}
+	return driver
+}
+
+// newTestServerWithDriver wires up the same dependency graph
+// cmd/server/main.go does, against temp dirs, for a caller-supplied
+// driver (so auth tests can reuse one already checked for availability
+// without checking twice).
+func newTestServerWithDriver(t *testing.T, driver sandbox.Driver) (*Server, *httptest.Server) {
+	t.Helper()
 	mem, err := memory.Open(t.TempDir())
 	if err != nil {
 		t.Fatalf("memory.Open: %v", err)
@@ -31,7 +40,16 @@ func newTestServer(t *testing.T) *httptest.Server {
 		t.Fatalf("timetravel.Open: %v", err)
 	}
 	srv := NewServer(driver, sandbox.NewRegistry(), mem, guard.New(), cp)
-	return httptest.NewServer(srv)
+	return srv, httptest.NewServer(srv)
+}
+
+// newTestServer is the common case: no auth, skip if bwrap isn't
+// available.
+func newTestServer(t *testing.T) *httptest.Server {
+	t.Helper()
+	driver := newAvailableDriverOrSkip(t)
+	_, ts := newTestServerWithDriver(t, driver)
+	return ts
 }
 
 func doJSON(t *testing.T, method, url string, body any) (int, map[string]any) {

@@ -1,10 +1,20 @@
 const sandboxesEl = document.getElementById("sandboxes");
 const driverBadge = document.getElementById("driver-badge");
 
+const apiKeyInput = document.getElementById("api-key");
+apiKeyInput.value = localStorage.getItem("baseconsole-api-key") || "";
+apiKeyInput.addEventListener("change", () => {
+  localStorage.setItem("baseconsole-api-key", apiKeyInput.value);
+});
+
 async function api(method, path, body) {
+  const headers = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (apiKeyInput.value) headers["Authorization"] = `Bearer ${apiKeyInput.value}`;
+
   const res = await fetch(path, {
     method,
-    headers: body !== undefined ? { "Content-Type": "application/json" } : undefined,
+    headers: Object.keys(headers).length ? headers : undefined,
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   const text = await res.text();

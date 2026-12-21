@@ -50,6 +50,14 @@ func main() {
 
 	srv := api.NewServer(driver, reg, memStore, guard.New(), checkpoints)
 
+	apiKey := os.Getenv("BASECONSOLE_API_KEY")
+	if apiKey == "" {
+		log.Println("WARNING: BASECONSOLE_API_KEY is not set. Every /v1/... route is unauthenticated.")
+		log.Println("WARNING: fine for local dev on a trusted machine; never run this way on a network-reachable host.")
+	} else {
+		srv.SetAPIKey(apiKey)
+	}
+
 	dashboard, err := fs.Sub(web.DashboardFS, "dashboard")
 	if err != nil {
 		log.Fatalf("mount dashboard: %v", err)
