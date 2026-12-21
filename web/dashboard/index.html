@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>BaseConsole</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header>
+    <h1>BaseConsole</h1>
+    <span id="driver-badge" class="badge">connecting...</span>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>Sandboxes</h2>
+      <div class="actions">
+        <label><input type="checkbox" id="allow-network" /> allow network</label>
+        <button id="create-btn">+ New sandbox</button>
+        <button id="refresh-btn">Refresh</button>
+      </div>
+      <div id="sandboxes"></div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

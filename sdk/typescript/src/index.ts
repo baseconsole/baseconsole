@@ -1,0 +1,122 @@
+/**
+ * BaseConsole TypeScript SDK: a thin client over the control-plane HTTP
+ * API. No dependencies beyond the global `fetch`, available in Node 18+
+ * and every modern browser. Talks to a running baseconsole-server (see
+ * cmd/server in this repo).
+ */
+
+export class BaseConsoleError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "BaseConsoleError";
+  }
+}
+
+export interface ExecResult {
+  stdout: string;
+  stderr: string;
+  exitCode: number;
+  durationNs: number;
+}
+
+export interface CreateSandboxOptions {
+  allowNetwork?: boolean;
+  maxMemoryMb?: number;
+  maxCpuPercent?: number;
+  maxBudgetUsd?: number;
+}
+
+export interface ExecOptions {
+  env?: string[];
+  timeoutSec?: number;
+}
+
+interface RawExecResult {
+  Stdout: string;
+  Stderr: string;
+  ExitCode: number;
+  Duration: number;
+}
+
+interface RawSandbox {
+  ID: string;
+}
+
+export class Sandbox {
+  readonly id: string;
+  private client: BaseConsole;
+
+  constructor(id: string, client: BaseConsole) {
+    this.id = id;
+    this.client = client;
+  }
+
+  /** Run a command inside this sandbox and return its result. */
+  async exec(cmd: string[], opts: ExecOptions = {}): Promise<ExecResult> {
+    const raw = await this.client.request<RawExecResult>(
+      "POST",
+      `/v1/sandboxes/${this.id}/exec`,
+      {
+        cmd,
+        env: opts.env,
+        timeout_sec: opts.timeoutSec,
+      },
+    );
+    return {
+      stdout: raw.Stdout,
+      stderr: raw.Stderr,
+      exitCode: raw.ExitCode,
+      durationNs: raw.Duration,
+    };
+  }
+
+  /** Tear down this sandbox and discard its state. */
+  async destroy(): Promise<void> {
+    await this.client.request("DELETE", `/v1/sandboxes/${this.id}`);
+  }
+}
+
+export class BaseConsole {
+  private baseUrl: string;
+
+  constructor(baseUrl = "http://localhost:8080") {
+    this.baseUrl = baseUrl.replace(/\/+$/, "");
+  }
+
+  async health(): Promise<{ status: string; driver: string }> {
+    return this.request("GET", "/healthz");
+  }
+
+  /** Create a new sandbox and return a handle to it. */
+  async createSandbox(opts: CreateSandboxOptions = {}): Promise<Sandbox> {
+    const raw = await this.request<RawSandbox>("POST", "/v1/sandboxes", {
+      allow_network: opts.allowNetwork ?? false,
+      max_memory_mb: opts.maxMemoryMb ?? 0,
+      max_cpu_percent: opts.maxCpuPercent ?? 0,
+      max_budget_usd: opts.maxBudgetUsd ?? 0,
+    });
+    return new Sandbox(raw.ID, this);
+  }
+
+  /** Return a handle to an existing sandbox by ID, without creating one. */
+  sandbox(id: string): Sandbox {
+    return new Sandbox(id, this);
+  }
+
+  async request<T = unknown>(
+    method: string,
+    path: string,
+    payload?: unknown,
+  ): Promise<T> {
+    const res = await fetch(`${this.baseUrl}${path}`, {
+      method,
+      headers: payload !== undefined ? { "Content-Type": "application/json" } : undefined,
+      body: payload !== undefined ? JSON.stringify(payload) : undefined,
+    });
+    const text = await res.text();
+    if (!res.ok) {
+      throw new BaseConsoleError(`${method} ${path} -> ${res.status}: ${text}`);
+    }
+    return text ? (JSON.parse(text) as T) : ({} as T);
+  }
+}

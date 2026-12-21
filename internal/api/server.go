@@ -32,6 +32,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func (s *Server) routes() {
 	s.mux.HandleFunc("GET /healthz", s.handleHealth)
 	s.mux.HandleFunc("POST /v1/sandboxes", s.handleCreate)
+	s.mux.HandleFunc("GET /v1/sandboxes", s.handleList)
 	s.mux.HandleFunc("GET /v1/sandboxes/{id}", s.handleGet)
 	s.mux.HandleFunc("DELETE /v1/sandboxes/{id}", s.handleDelete)
 	s.mux.HandleFunc("POST /v1/sandboxes/{id}/exec", s.handleExec)
@@ -71,6 +72,10 @@ func (s *Server) handleCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	s.reg.Put(sb)
 	writeJSON(w, http.StatusCreated, sb)
+}
+
+func (s *Server) handleList(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, s.reg.List())
 }
 
 func (s *Server) handleGet(w http.ResponseWriter, r *http.Request) {

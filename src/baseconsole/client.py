@@ -1,0 +1,119 @@
+"""BaseConsole Python SDK: a thin client over the control-plane HTTP API.
+
+No third-party dependencies. This talks to a running baseconsole-server
+(see cmd/server in this repo) and wraps its /v1/sandboxes endpoints.
+"""
+
+from __future__ import annotations
+
+import json
+import urllib.error
+import urllib.request
+from dataclasses import dataclass, field
+from typing import Any
+
+
+class BaseConsoleError(Exception):
+    """Raised when the control plane returns an error response."""
+
+
+@dataclass
+class ExecResult:
+    stdout: str
+    stderr: str
+    exit_code: int
+    duration_ns: int
+
+    @classmethod
+    def _from_json(cls, data: dict[str, Any]) -> "ExecResult":
+        return cls(
+            stdout=data.get("Stdout", ""),
+            stderr=data.get("Stderr", ""),
+            exit_code=data.get("ExitCode", 0),
+            duration_ns=data.get("Duration", 0),
+        )
+
+
+@dataclass
+class Sandbox:
+    """A handle to a live sandbox. Created via BaseConsole.create_sandbox."""
+
+    id: str
+    _client: "BaseConsole" = field(repr=False)
+
+    def exec(
+        self,
+        cmd: list[str],
+        env: list[str] | None = None,
+        timeout_sec: int | None = None,
+    ) -> ExecResult:
+        """Run a command inside this sandbox and return its result."""
+        payload = {"cmd": cmd}
+        if env:
+            payload["env"] = env
+        if timeout_sec:
+            payload["timeout_sec"] = timeout_sec
+        data = self._client._request(
+            "POST", f"/v1/sandboxes/{self.id}/exec", payload
+        )
+        return ExecResult._from_json(data)
+
+    def destroy(self) -> None:
+        """Tear down this sandbox and discard its state."""
+        self._client._request("DELETE", f"/v1/sandboxes/{self.id}", None)
+
+
+class BaseConsole:
+    """Client for a BaseConsole control-plane server.
+
+    Example:
+        bc = BaseConsole("http://localhost:8080")
+        sb = bc.create_sandbox()
+        result = sb.exec(["echo", "hello"])
+        print(result.stdout)
+        sb.destroy()
+    """
+
+    def __init__(self, base_url: str = "http://localhost:8080", timeout: float = 30.0):
+        self.base_url = base_url.rstrip("/")
+        self.timeout = timeout
+
+    def create_sandbox(
+        self,
+        allow_network: bool = False,
+        max_memory_mb: int = 0,
+        max_cpu_percent: int = 0,
+        max_budget_usd: float = 0.0,
+    ) -> Sandbox:
+        """Create a new sandbox and return a handle to it."""
+        payload = {
+            "allow_network": allow_network,
+            "max_memory_mb": max_memory_mb,
+            "max_cpu_percent": max_cpu_percent,
+            "max_budget_usd": max_budget_usd,
+        }
+        data = self._request("POST", "/v1/sandboxes", payload)
+        return Sandbox(id=data["ID"], _client=self)
+
+    def sandbox(self, sandbox_id: str) -> Sandbox:
+        """Return a handle to an existing sandbox by ID, without creating one."""
+        return Sandbox(id=sandbox_id, _client=self)
+
+    def health(self) -> dict[str, Any]:
+        return self._request("GET", "/healthz", None)
+
+    def _request(self, method: str, path: str, payload: dict | None) -> dict[str, Any]:
+        url = f"{self.base_url}{path}"
+        body = json.dumps(payload).encode("utf-8") if payload is not None else None
+        req = urllib.request.Request(url, data=body, method=method)
+        if body is not None:
+            req.add_header("Content-Type", "application/json")
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                raw = resp.read()
+                return json.loads(raw) if raw else {}
+        except urllib.error.HTTPError as e:
+            detail = e.read().decode("utf-8", errors="replace")
+            raise BaseConsoleError(f"{method} {path} -> {e.code}: {detail}") from e
+        except urllib.error.URLError as e:
+            raise BaseConsoleError(f"{method} {path} -> connection failed: {e.reason}") from e

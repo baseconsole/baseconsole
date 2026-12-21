@@ -13,10 +13,17 @@ monorepo: the Go control-plane server, SDKs and the dashboard all live here.
   real: every exec runs inside its own Linux user, mount, pid, uts and ipc
   namespace via [bubblewrap](https://github.com/containers/bubblewrap), with
   no network access unless a sandbox explicitly asks for it.
-- `pyproject.toml`, `src/baseconsole/` - a placeholder Python package that
-  reserves the `baseconsole` name on PyPI. Not the real SDK yet.
-- `.github/workflows/publish.yml` - the trusted-publisher workflow for the
-  PyPI placeholder release.
+- `web/dashboard` - a small dependency-free dashboard (plain HTML/CSS/JS),
+  embedded into the server binary and served at `/`. Create sandboxes, run
+  commands in them, see output, destroy them, from a browser.
+- `src/baseconsole` - the Python SDK (`pip install baseconsole`, once
+  published). A thin, dependency-free client over the HTTP API.
+- `sdk/typescript` - the TypeScript SDK (`npm install @baseconsole/sdk`,
+  once published). Same shape as the Python client, uses the global
+  `fetch`.
+- `.github/workflows/` - release pipelines for PyPI, npm and GHCR (Docker),
+  all `workflow_dispatch` (manual trigger), none have been run as a real
+  publish yet beyond the PyPI placeholder.
 
 ## Running the server
 
@@ -25,8 +32,9 @@ go build -o baseconsole-server ./cmd/server
 BASECONSOLE_ADDR=:8080 BASECONSOLE_STATE_DIR=/tmp/baseconsole-sandboxes ./baseconsole-server
 ```
 
-Requires `bwrap` (bubblewrap) on PATH. It ships by default on most modern
-Linux distros, or install it with your package manager, for example
+Then open `http://localhost:8080` for the dashboard, or use the API
+directly. Requires `bwrap` (bubblewrap) on PATH; it ships by default on
+most modern Linux distros, or install it with your package manager, e.g.
 `apt-get install bubblewrap`.
 
 ### API
@@ -35,17 +43,37 @@ Linux distros, or install it with your package manager, for example
 |---|---|---|
 | GET | `/healthz` | reports status and which sandbox driver is active |
 | POST | `/v1/sandboxes` | creates a sandbox, returns its ID |
+| GET | `/v1/sandboxes` | lists all live sandboxes |
 | GET | `/v1/sandboxes/{id}` | inspects a sandbox |
 | DELETE | `/v1/sandboxes/{id}` | destroys a sandbox and its state |
 | POST | `/v1/sandboxes/{id}/exec` | runs a command inside the sandbox, returns stdout/stderr/exit code |
 
-Example:
+### Using the SDKs
 
+Python:
+
+```python
+from baseconsole import BaseConsole
+
+bc = BaseConsole("http://localhost:8080")
+sb = bc.create_sandbox()
+print(sb.exec(["echo", "hello"]).stdout)
+sb.destroy()
 ```
-curl -X POST localhost:8080/v1/sandboxes -d '{}'
-curl -X POST localhost:8080/v1/sandboxes/<id>/exec -d '{"cmd":["echo","hello"]}'
-curl -X DELETE localhost:8080/v1/sandboxes/<id>
+
+TypeScript:
+
+```ts
+import { BaseConsole } from "@baseconsole/sdk";
+
+const bc = new BaseConsole("http://localhost:8080");
+const sb = await bc.createSandbox();
+console.log((await sb.exec(["echo", "hello"])).stdout);
+await sb.destroy();
 ```
+
+Both are verified against a running server, not just written against the
+API shape on paper.
 
 ## Isolation: what's real and what isn't yet
 
@@ -62,6 +90,20 @@ returns a clear "not supported on this host" error rather than silently
 falling back to no isolation.
 
 Not implemented yet: per-sandbox CPU/memory limits via cgroups (needs a
-host where the process's own cgroup is delegated, which not every dev
+host where the process's own cgroup is delegated, which not every
 environment allows), budget/spend enforcement (the "Guard" layer),
 versioned memory, and time-travel/replay. Those are next.
+
+## Releasing
+
+Three manual (`workflow_dispatch`) pipelines exist, none have published a
+real release yet:
+
+- **PyPI** (`.github/workflows/publish.yml`) - trusted publisher (OIDC), no
+  stored secret. Still being debugged (see git history).
+- **npm** (`.github/workflows/npm-publish.yml`) - needs an `NPM_TOKEN`
+  repo secret (an npm automation token with publish rights on the
+  `@baseconsole` org) before it can run.
+- **Docker / GHCR** (`.github/workflows/docker-publish.yml`) - needs no
+  extra secret; uses the workflow's own `GITHUB_TOKEN` to push to
+  `ghcr.io/baseconsole/server`.

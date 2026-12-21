@@ -7,12 +7,14 @@ package main
 
 import (
 	"fmt"
+	"io/fs"
 	"log"
 	"net/http"
 	"os"
 
 	"github.com/baseconsole/baseconsole/internal/api"
 	"github.com/baseconsole/baseconsole/internal/sandbox"
+	"github.com/baseconsole/baseconsole/web"
 )
 
 func main() {
@@ -31,6 +33,12 @@ func main() {
 
 	reg := sandbox.NewRegistry()
 	srv := api.NewServer(driver, reg)
+
+	dashboard, err := fs.Sub(web.DashboardFS, "dashboard")
+	if err != nil {
+		log.Fatalf("mount dashboard: %v", err)
+	}
+	srv.MountDashboard(dashboard)
 
 	addr := os.Getenv("BASECONSOLE_ADDR")
 	if addr == "" {

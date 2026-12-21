@@ -1,7 +1,14 @@
-"""baseconsole: placeholder release.
+"""baseconsole: Python SDK for the BaseConsole control plane.
 
-The real package is on its way. This 0.0.1 release exists only to
-reserve the name on PyPI under the baseconsole GitHub organization.
+    from baseconsole import BaseConsole
+
+    bc = BaseConsole("http://localhost:8080")
+    sb = bc.create_sandbox()
+    print(sb.exec(["echo", "hello"]).stdout)
+    sb.destroy()
 """
 
-__version__ = "0.0.1"
+from .client import BaseConsole, BaseConsoleError, ExecResult, Sandbox
+
+__version__ = "0.1.0"
+__all__ = ["BaseConsole", "BaseConsoleError", "ExecResult", "Sandbox"]
