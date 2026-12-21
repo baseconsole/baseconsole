@@ -91,9 +91,9 @@ falling back to no isolation.
 
 Not implemented yet: per-sandbox CPU/memory limits via cgroups (needs a
 host where the process's own cgroup is delegated, which not every
-environment allows), budget/spend enforcement (the "Guard" layer), and
-time-travel/replay (forking and re-running execution state). Versioned
-memory is built (see below).
+environment allows), and time-travel/replay (forking and re-running
+execution state). Versioned memory and budget circuit breakers are both
+built (see below).
 
 ## Versioned memory
 
@@ -117,6 +117,33 @@ GET  /v1/memory/{namespace}                       list keys
 
 Both SDKs have a `Memory`/`memory()` client (`bc.memory("agent-1").set(...)`),
 and the dashboard has a minimal panel for it.
+
+## Budget circuit breakers
+
+`internal/guard` is a hard spend ceiling per sandbox. Set `max_budget_usd`
+when creating a sandbox; once reported spend meets that limit, every
+subsequent `exec` is refused with `402 Payment Required` until the
+breaker is explicitly reset. Spend history is never cleared by a reset,
+only the tripped flag is.
+
+**Honest limitation, stated plainly**: BaseConsole cannot see what an
+LLM call or any other external API call actually cost unless it is told.
+This is not metered from cloud billing; it is a self-reported ledger
+(the agent or its harness calls `record_spend` after a costly call) with
+a hard ceiling enforced against that ledger. The enforcement is real and
+verified (tripped sandboxes are genuinely frozen, untripped ones are
+not); the cost figures feeding it are only as trustworthy as whatever
+reports them. A production version would want a trusted reporting path
+(a metered proxy in front of LLM calls, or a provider billing webhook)
+instead of self-reported spend, which an adversarial or buggy agent
+could simply fail to report. That integration is not built yet.
+
+```
+GET  /v1/sandboxes/{id}/budget          current limit/spent/tripped state
+POST /v1/sandboxes/{id}/spend           body: {"amount_usd": 0.02, "note": "..."}
+GET  /v1/sandboxes/{id}/spend           full spend ledger
+POST /v1/sandboxes/{id}/budget/reset    un-trips the breaker, keeps history
+```
 
 ## Releasing
 

@@ -23,6 +23,7 @@ export interface CreateSandboxOptions {
   allowNetwork?: boolean;
   maxMemoryMb?: number;
   maxCpuPercent?: number;
+  /** 0 (the default) means no circuit breaker: spend is still tracked if reported, but exec() is never refused on its account. */
   maxBudgetUsd?: number;
 }
 
@@ -105,6 +106,32 @@ export class Memory {
   }
 }
 
+export interface BudgetStatus {
+  sandboxId: string;
+  limitUsd: number;
+  spentUsd: number;
+  tripped: boolean;
+  updatedAt: string;
+}
+
+interface RawBudgetStatus {
+  sandbox_id: string;
+  limit_usd: number;
+  spent_usd: number;
+  tripped: boolean;
+  updated_at: string;
+}
+
+function fromRawBudget(raw: RawBudgetStatus): BudgetStatus {
+  return {
+    sandboxId: raw.sandbox_id,
+    limitUsd: raw.limit_usd,
+    spentUsd: raw.spent_usd,
+    tripped: raw.tripped,
+    updatedAt: raw.updated_at,
+  };
+}
+
 export class Sandbox {
   readonly id: string;
   private client: BaseConsole;
@@ -136,6 +163,41 @@ export class Sandbox {
   /** Tear down this sandbox and discard its state. */
   async destroy(): Promise<void> {
     await this.client.request("DELETE", `/v1/sandboxes/${this.id}`);
+  }
+
+  /**
+   * Report spend incurred by this sandbox (e.g. an LLM call it made).
+   * BaseConsole cannot see external costs on its own; this is how the
+   * circuit breaker set via createSandbox({ maxBudgetUsd }) gets fed.
+   * Once reported spend meets the configured limit, exec() starts
+   * throwing until the sandbox is reset.
+   */
+  async recordSpend(amountUsd: number, note = ""): Promise<BudgetStatus> {
+    const raw = await this.client.request<RawBudgetStatus>(
+      "POST",
+      `/v1/sandboxes/${this.id}/spend`,
+      { amount_usd: amountUsd, note },
+    );
+    return fromRawBudget(raw);
+  }
+
+  /** Current spend/limit/tripped state for this sandbox. */
+  async budget(): Promise<BudgetStatus> {
+    const raw = await this.client.request<RawBudgetStatus>(
+      "GET",
+      `/v1/sandboxes/${this.id}/budget`,
+    );
+    return fromRawBudget(raw);
+  }
+
+  /** Un-trip the circuit breaker. Spend history is kept, not cleared. */
+  async resetBudget(): Promise<BudgetStatus> {
+    const raw = await this.client.request<RawBudgetStatus>(
+      "POST",
+      `/v1/sandboxes/${this.id}/budget/reset`,
+      {},
+    );
+    return fromRawBudget(raw);
   }
 }
 

@@ -91,6 +91,25 @@ class Memory:
 
 
 @dataclass
+class BudgetStatus:
+    sandbox_id: str
+    limit_usd: float
+    spent_usd: float
+    tripped: bool
+    updated_at: str
+
+    @classmethod
+    def _from_json(cls, data: dict[str, Any]) -> "BudgetStatus":
+        return cls(
+            sandbox_id=data["sandbox_id"],
+            limit_usd=data["limit_usd"],
+            spent_usd=data["spent_usd"],
+            tripped=data["tripped"],
+            updated_at=data["updated_at"],
+        )
+
+
+@dataclass
 class Sandbox:
     """A handle to a live sandbox. Created via BaseConsole.create_sandbox."""
 
@@ -117,6 +136,29 @@ class Sandbox:
     def destroy(self) -> None:
         """Tear down this sandbox and discard its state."""
         self._client._request("DELETE", f"/v1/sandboxes/{self.id}", None)
+
+    def record_spend(self, amount_usd: float, note: str = "") -> "BudgetStatus":
+        """Report spend incurred by this sandbox (e.g. an LLM call it made).
+
+        BaseConsole has no way to see external costs on its own; this is how
+        the circuit breaker in create_sandbox(max_budget_usd=...) gets fed.
+        Once reported spend meets the configured limit, exec() starts
+        raising BaseConsoleError until the sandbox is reset.
+        """
+        data = self._client._request(
+            "POST", f"/v1/sandboxes/{self.id}/spend", {"amount_usd": amount_usd, "note": note}
+        )
+        return BudgetStatus._from_json(data)
+
+    def budget(self) -> "BudgetStatus":
+        """Current spend/limit/tripped state for this sandbox."""
+        data = self._client._request("GET", f"/v1/sandboxes/{self.id}/budget", None)
+        return BudgetStatus._from_json(data)
+
+    def reset_budget(self) -> "BudgetStatus":
+        """Un-trip the circuit breaker. Spend history is kept, not cleared."""
+        data = self._client._request("POST", f"/v1/sandboxes/{self.id}/budget/reset", {})
+        return BudgetStatus._from_json(data)
 
 
 class BaseConsole:

@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 
 	"github.com/baseconsole/baseconsole/internal/api"
+	"github.com/baseconsole/baseconsole/internal/guard"
 	"github.com/baseconsole/baseconsole/internal/memory"
 	"github.com/baseconsole/baseconsole/internal/sandbox"
 	"github.com/baseconsole/baseconsole/web"
@@ -41,7 +42,7 @@ func main() {
 	}
 	defer memStore.Close()
 
-	srv := api.NewServer(driver, reg, memStore)
+	srv := api.NewServer(driver, reg, memStore, guard.New())
 
 	dashboard, err := fs.Sub(web.DashboardFS, "dashboard")
 	if err != nil {

@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/baseconsole/baseconsole/internal/guard"
 	"github.com/baseconsole/baseconsole/internal/memory"
 	"github.com/baseconsole/baseconsole/internal/sandbox"
 )
@@ -18,13 +19,15 @@ type Server struct {
 	driver sandbox.Driver
 	reg    *sandbox.Registry
 	mem    *memory.Store
+	guard  *guard.Guard
 	mux    *http.ServeMux
 }
 
-func NewServer(driver sandbox.Driver, reg *sandbox.Registry, mem *memory.Store) *Server {
-	s := &Server{driver: driver, reg: reg, mem: mem, mux: http.NewServeMux()}
+func NewServer(driver sandbox.Driver, reg *sandbox.Registry, mem *memory.Store, g *guard.Guard) *Server {
+	s := &Server{driver: driver, reg: reg, mem: mem, guard: g, mux: http.NewServeMux()}
 	s.routes()
 	s.routesMemory()
+	s.routesBudget()
 	return s
 }
 
@@ -74,6 +77,7 @@ func (s *Server) handleCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.reg.Put(sb)
+	s.guard.Register(sb.ID, spec.MaxBudgetUSD)
 	writeJSON(w, http.StatusCreated, sb)
 }
 
@@ -102,6 +106,7 @@ func (s *Server) handleDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.reg.Delete(id)
+	s.guard.Forget(id)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -115,6 +120,10 @@ func (s *Server) handleExec(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	if _, ok := s.reg.Get(id); !ok {
 		writeError(w, http.StatusNotFound, sandbox.ErrNotFound)
+		return
+	}
+	if err := s.guard.Allow(id); err != nil {
+		writeError(w, http.StatusPaymentRequired, err)
 		return
 	}
 	var req execRequest

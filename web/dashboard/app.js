@@ -36,18 +36,49 @@ async function loadSandboxes() {
 function renderCard(sb) {
   const card = document.createElement("div");
   card.className = "sandbox-card";
+  const budgetLine = sb.Spec.MaxBudgetUSD > 0
+    ? `budget: $${sb.Spec.MaxBudgetUSD.toFixed(2)} ceiling`
+    : "budget: none configured";
   card.innerHTML = `
     <div class="id">${sb.ID}</div>
-    <div class="meta">driver: ${sb.Driver} &middot; network: ${sb.Spec.AllowNetwork ? "allowed" : "blocked"} &middot; created ${new Date(sb.CreatedAt).toLocaleString()}</div>
+    <div class="meta">driver: ${sb.Driver} &middot; network: ${sb.Spec.AllowNetwork ? "allowed" : "blocked"} &middot; ${budgetLine} &middot; created ${new Date(sb.CreatedAt).toLocaleString()}</div>
     <div class="exec-row">
       <input type="text" placeholder="command, e.g. echo hello" value="echo hello" />
       <button class="run">Run</button>
       <button class="secondary destroy">Destroy</button>
     </div>
+    <div class="exec-row budget-row">
+      <input type="text" class="spend-amount" placeholder="spend amount, e.g. 0.25" value="0.10" style="max-width:120px" />
+      <button class="secondary record-spend">Record spend</button>
+      <span class="budget-status"></span>
+      <button class="secondary reset-budget">Reset</button>
+    </div>
     <pre class="output" hidden></pre>
   `;
   const input = card.querySelector("input");
   const output = card.querySelector(".output");
+  const budgetStatusEl = card.querySelector(".budget-status");
+
+  async function refreshBudget() {
+    try {
+      const b = await api("GET", `/v1/sandboxes/${sb.ID}/budget`);
+      budgetStatusEl.textContent = `spent $${b.spent_usd.toFixed(2)}${b.tripped ? " — TRIPPED" : ""}`;
+    } catch {
+      budgetStatusEl.textContent = "";
+    }
+  }
+  refreshBudget();
+
+  card.querySelector(".record-spend").addEventListener("click", async () => {
+    const amount = parseFloat(card.querySelector(".spend-amount").value) || 0;
+    await api("POST", `/v1/sandboxes/${sb.ID}/spend`, { amount_usd: amount, note: "dashboard" });
+    await refreshBudget();
+  });
+
+  card.querySelector(".reset-budget").addEventListener("click", async () => {
+    await api("POST", `/v1/sandboxes/${sb.ID}/budget/reset`, {});
+    await refreshBudget();
+  });
 
   card.querySelector(".run").addEventListener("click", async () => {
     output.hidden = false;
@@ -72,7 +103,8 @@ function renderCard(sb) {
 
 document.getElementById("create-btn").addEventListener("click", async () => {
   const allowNetwork = document.getElementById("allow-network").checked;
-  await api("POST", "/v1/sandboxes", { allow_network: allowNetwork });
+  const budget = parseFloat(document.getElementById("new-budget").value) || 0;
+  await api("POST", "/v1/sandboxes", { allow_network: allowNetwork, max_budget_usd: budget });
   await loadSandboxes();
 });
 
