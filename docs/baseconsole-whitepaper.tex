@@ -1,0 +1,615 @@
+\documentclass[11pt]{article}
+
+\usepackage[a4paper,margin=2.6cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{titlesec}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{parskip}
+\usepackage{tabularx}
+
+\definecolor{bcmint}{HTML}{0E8F62}
+\definecolor{bcdark}{HTML}{0D1512}
+\definecolor{bcgray}{HTML}{525252}
+\definecolor{codebg}{HTML}{F4F4F4}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=bcmint,
+  urlcolor=bcmint,
+  citecolor=bcmint,
+  pdftitle={BaseConsole Technical and Business Whitepaper},
+  pdfauthor={Aaron Masuba}
+}
+
+\titleformat{\section}{\Large\bfseries\color{bcdark}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{bcdark}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{bcdark}}{\thesubsubsection}{0.6em}{}
+
+\lstdefinestyle{bcstyle}{
+  backgroundcolor=\color{codebg},
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  rulecolor=\color{black!15},
+  xleftmargin=1em,
+  xrightmargin=1em,
+  framesep=6pt,
+}
+\lstset{style=bcstyle}
+
+\setlength{\headheight}{14pt}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyhead[L]{BaseConsole --- Technical and Business Whitepaper}
+\fancyhead[R]{\thepage}
+\fancyfoot[C]{\small Internal document --- not for external distribution without review}
+
+\newcommand{\apiendpoint}[2]{\texttt{#1} & \texttt{#2}}
+
+\title{\textbf{\Huge BaseConsole}\\[0.3em]
+\Large A Control Plane for Autonomous AI Agents\\[0.6em]
+\large Technical and Business Whitepaper}
+\author{Aaron Masuba \\ \small Founder}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+
+\begin{abstract}
+\noindent This document is a complete, self-contained introduction to BaseConsole for a
+reader with no prior context: what it is, why it exists, who else is building
+something similar, how it is built, how to run and deploy it, and what is
+genuinely finished versus still in progress. It is written to be read start
+to finish by a co-founder, an early design partner, an investor doing
+technical diligence, or a new contributor, and to be corrected and extended
+collaboratively over time rather than treated as a finished artifact.
+\end{abstract}
+
+\newpage
+\tableofcontents
+\newpage
+
+% =====================================================================
+\section{Executive Summary}
+% =====================================================================
+
+BaseConsole is infrastructure for running AI agent workloads safely: a
+single HTTP control-plane API, with official Python, Go, and TypeScript
+SDKs, that gives an agent (or the harness running it) four things it
+otherwise has to build by hand --- real process isolation for anything the
+agent executes, a versioned memory store instead of a mutable key-value
+blob, a hard spend ceiling per sandbox, and the ability to checkpoint a
+sandbox's state and fork independent branches from it.
+
+The thesis is narrow and deliberate: as more products let a language
+model write and run code, browse, or call tools on a user's behalf, the
+isolation, auditability, cost-control, and recoverability layer underneath
+that behaviour becomes common infrastructure every serious deployment
+needs, in the same way a database or a queue is common infrastructure.
+BaseConsole is that layer, built so a product team can adopt it instead of
+re-implementing namespace isolation, an audit-trailed memory schema, a
+spend ledger, and a snapshot mechanism themselves.
+
+The project is pre-revenue and early. The core control-plane server, all
+three SDKs, and a product website are built and have passing automated
+test suites; nothing has shipped as a public release yet, and this
+document is explicit throughout about what is verified working versus
+what is designed but not yet implemented.
+
+% =====================================================================
+\section{The Business Case}
+% =====================================================================
+
+\subsection{The problem}
+
+A product that lets an AI agent take actions --- run code, use a shell,
+browse the web, call arbitrary tools --- inherits a cluster of hard
+infrastructure problems that have nothing to do with the model itself:
+
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{Isolation.} Code an LLM wrote is, from a security
+    standpoint, untrusted code. Running it without strong isolation risks
+    the host, other tenants' data, or other sandboxes.
+  \item \textbf{State and memory.} An agent that persists facts across
+    steps or sessions needs somewhere to put them; a plain key-value
+    store gives no way to audit what the agent believed at an earlier
+    point, or to undo a bad write.
+  \item \textbf{Cost.} An agent in a loop can call paid APIs (the LLM
+    itself, paid tools, third-party services) an unbounded number of
+    times. Without an enforced ceiling, a bug or an adversarial prompt
+    can produce a large, unexpected bill before a human notices.
+  \item \textbf{Recoverability.} Trying several agent strategies from the
+    same starting point, or rolling back after a bad run, requires some
+    notion of a snapshot and a fork -- which most teams do not have for
+    anything beyond their own database.
+\end{itemize}
+
+Every team building an agent product today either re-implements all four
+of these from scratch, bolts together several point solutions, or ships
+without them and accepts the risk. None of the current sandbox vendors
+(Section~\ref{sec:competitors}) bundle all four as one primitive.
+
+\subsection{Why now}
+
+Two things changed recently that make this a reasonable company to start
+in 2026 rather than two years ago. First, AI agents that take real,
+consequential actions (not just chat) moved from research demos to
+funded products at scale -- the sandbox-infrastructure vendors in
+Section~\ref{sec:competitors} report running billions of sandbox sessions
+in 2026 alone, which did not exist as a market at that volume before.
+Second, the isolation primitives this project depends on
+(Linux namespaces via bubblewrap, Firecracker microVMs, cgroup v2 resource
+control) are now mature, well-documented, and run on commodity Linux
+without specialised hardware, which was not reliably true a few years
+earlier.
+
+\subsection{Who this is for}
+
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{AI agent platform builders} -- teams shipping a product
+    where agents write and run code, browse, or call tools on a user's
+    behalf, who would otherwise build and maintain their own namespace or
+    container plumbing alongside their actual product.
+  \item \textbf{Automation and RPA teams} -- LLM-driven workflows that
+    touch real systems, where a budget ceiling and a working undo button
+    matter more than in most software.
+  \item \textbf{AI developer-tool companies} -- companies for whom
+    ``run this agent's code somewhere safe'' is one feature of a larger
+    product, not the whole product, and who would rather build on
+    infrastructure than own it.
+\end{itemize}
+
+This is a statement of intended audience, not a customer list: BaseConsole
+has no paying customers yet (Section~\ref{sec:status}).
+
+\subsection{Business model (direction, not yet finalised)}
+
+The website currently sketches a Free / Pro tiering (sandbox-hour and
+checkpoint-retention limits on Free, higher limits and priority support on
+Pro), billed through Stripe Checkout. The actual Pro price point has not
+been set. A usage-metered model (priced per sandbox-hour or per exec call,
+closer to how the competitors in Section~\ref{sec:competitors} price) is
+the more likely long-run shape given how compute-bound the product is, but
+this has not been decided and should be treated as open.
+
+% =====================================================================
+\section{Competitive Landscape}
+\label{sec:competitors}
+% =====================================================================
+
+A market for AI-agent sandbox infrastructure already exists and is not
+small: as of late 2026, Modal alone reports having run roughly three
+billion sandboxes and serving over ten thousand teams. BaseConsole is
+entering an active, well-funded category, not creating one from nothing --
+the honest framing of its advantage is architectural (bundling four
+primitives other vendors sell separately or not at all), not first-mover.
+
+\begin{table}[h!]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{} l X X X @{}}
+\toprule
+\textbf{Vendor} & \textbf{Isolation} & \textbf{Positioning} & \textbf{Notable gap vs.\ BaseConsole} \\
+\midrule
+\textbf{E2B} & Firecracker microVMs & Purpose-built for AI-agent code execution; mature SDKs; widely cited for latency and cold-start performance & No built-in versioned memory, budget breaker, or checkpoint/fork as a unified primitive \\
+\addlinespace
+\textbf{Modal} & gVisor containers & Largest reported scale (billions of sandboxes run); GPU support; closed-source execution engine behind an open SDK & Scale and GPU access, not agent-specific memory/budget/snapshot primitives \\
+\addlinespace
+\textbf{Daytona} & Docker/OCI containers & Repositioned from developer environments toward AI agent code execution in 2025; LangChain integration & Container-level isolation (not microVM); no bundled budget or memory layer \\
+\addlinespace
+\textbf{Google Agent Sandbox} & gVisor on GKE & Managed, GKE-native; sub-second create times reported & Tied to GKE; billing model changing (announced from July 2026); no agent-specific memory/budget layer \\
+\addlinespace
+\textbf{Vercel Sandbox / Fly.io Sprites / Northflank} & Varies (container or microVM) & General-purpose compute platforms adding agent-sandbox features as one capability among many & Sandboxing is a feature of a broader platform, not the product's center of gravity \\
+\bottomrule
+\end{tabularx}
+\caption{Competitive landscape as surveyed in December 2026. Vendor claims (scale, pricing, timing) are as publicly reported by each vendor or press coverage at the time of writing and should be re-verified before being used in any external-facing material.}
+\end{table}
+
+\subsection{What ``differentiated'' actually means here}
+
+Every competitor above solves the isolation problem; several solve it very
+well, at far greater scale and lower cold-start latency than BaseConsole
+currently achieves (Section~\ref{sec:honest-limits}). None of the publicly
+surveyed vendors ship versioned memory, a self-reported budget circuit
+breaker, and checkpoint/fork as parts of one coherent API in the way
+BaseConsole's control plane does. That bundling, not raw isolation
+performance, is the actual competitive bet. If a competitor ships an
+equivalent bundle, or if the market decides it would rather compose these
+from separate specialised vendors, this bet does not pay off -- that risk
+should be named plainly to any reader evaluating this project, not
+glossed over.
+
+% =====================================================================
+\section{System Architecture}
+% =====================================================================
+
+BaseConsole is organised as a small number of layers, each independently
+testable and each with an honest statement of what is real versus
+stubbed. This is not a neural-network architecture: BaseConsole does not
+ship a model of its own. ``AI layers'' here means the layers of
+infrastructure that sit \emph{underneath} whatever model or agent
+framework a customer is running, not layers inside a model.
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{5.2cm} X @{}}
+\toprule
+\textbf{Layer} & \textbf{Responsibility} \\
+\midrule
+API layer (\texttt{internal/api}) & HTTP routing, request/response shapes, API-key auth \\
+Guard layer (\texttt{internal/guard}) & Budget circuit breaker, spend ledger \\
+Memory layer (\texttt{internal/memory}) & Versioned key-value store, durable log \\
+Time-travel layer (\texttt{internal/timetravel}) & Checkpoint and fork \\
+Sandbox/driver layer (\texttt{internal/sandbox}) & bwrap (real) and Firecracker (stub) drivers \\
+SDK layer (\texttt{src/baseconsole}, \texttt{sdk/typescript}, \texttt{sdk/go}) & Thin, dependency-light clients over the HTTP API \\
+Product surface & Embedded dashboard (\texttt{web/dashboard}) and marketing/auth site (\texttt{website/}) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Sandboxed execution}
+
+Every \texttt{exec} call runs inside its own Linux user, mount, PID, UTS,
+and IPC namespace via bubblewrap. There is no shared filesystem and no
+shared process table between sandboxes, and no network access unless a
+sandbox explicitly asks for it at creation time. This is the default and
+only fully-implemented driver today.
+
+A second driver, Firecracker microVMs, exists as a stub
+(\texttt{internal/sandbox/firecracker.go}) for workloads that need
+isolation from the host kernel itself, which namespace isolation alone
+does not provide. Selecting it (\texttt{BASECONSOLE\_DRIVER=firecracker})
+fails fast with an explicit ``not supported on this host'' error on a host
+without \texttt{/dev/kvm}, rather than silently falling back to weaker
+isolation -- but the driver's actual sandbox-execution logic is not yet
+written, so selecting it on a capable host still does not run real
+sandboxes yet.
+
+\subsection{Versioned memory}
+
+\texttt{internal/memory} is a key-value store, namespaced per agent or
+session, where every write creates a new version rather than overwriting
+the previous one. A caller can read the current value, the full version
+history, any specific past version, or roll a key back to an earlier
+version -- rollback itself creates a new version carrying the old value
+forward, so the version that was rolled back from is never discarded.
+Every write is appended to a per-namespace log on disk before being
+acknowledged, and replayed back into memory on server startup, so history
+survives a restart.
+
+\subsection{Budget circuit breakers}
+
+\texttt{internal/guard} enforces a hard spend ceiling
+(\texttt{max\_budget\_usd}) per sandbox. Once reported spend reaches that
+ceiling, every subsequent \texttt{exec} call is refused with
+\texttt{402 Payment Required} until the breaker is explicitly reset;
+spend history itself is never cleared by a reset.
+
+\textbf{This is a self-reported ledger, not a metered one}, and that
+limitation is stated plainly rather than glossed over: BaseConsole cannot
+see what an LLM call or any other external API call actually cost unless
+the agent or its harness calls \texttt{record\_spend} to report it. The
+enforcement against that ledger is real and tested -- a tripped sandbox is
+genuinely frozen -- but an adversarial or simply buggy agent that never
+reports its spend defeats the ceiling entirely. A production-grade version
+would sit a trusted reporting path (a metered proxy in front of LLM calls,
+or a provider billing webhook) in front of this ledger instead of relying
+on self-reporting; that integration has not been built.
+
+\subsection{Checkpoint and fork}
+
+\texttt{internal/timetravel} snapshots a sandbox's working directory and
+the current version number of every key in a named memory namespace as a
+single checkpoint. Forking a checkpoint copies that filesystem snapshot
+into a brand-new sandbox and seeds a new memory namespace from the pinned
+key versions; from that point, the fork and the original evolve
+completely independently. This lets a caller try several agent strategies
+from the same starting point, or roll back after a bad run, without
+re-running everything that produced that state.
+
+This is whole-copy snapshotting at checkpoint/fork time, not
+block-level copy-on-write. For the small, mostly-text working directories
+typical agent tool calls produce, this is simple, correct, and fast
+enough; it will not scale the way a true copy-on-write block device would
+for large binary state, and only regular files and directories are
+handled today (no symlinks or special files). Only the \texttt{bwrap}
+driver supports checkpoint/fork currently, since it needs a host-visible
+working directory to copy; a future Firecracker driver would need its own
+VM-level snapshot mechanism.
+
+\subsection{Resource limits}
+
+\texttt{max\_memory\_mb} and \texttt{max\_cpu\_percent} are enforced via
+cgroup v2 on the \texttt{bwrap} process and everything it launches. This
+needs the host to delegate a cgroup to the server process
+(writable \texttt{cgroup.subtree\_control}), which plain containers, most
+CI runners, and this project's own development machine do not grant by
+default. Rather than silently ignoring a requested limit the host cannot
+enforce, every \texttt{exec} response states the truth via
+\texttt{resource\_limits\_applied} (boolean) and, when false,
+\texttt{resource\_limits\_note} explaining why.
+
+% =====================================================================
+\section{API Reference}
+% =====================================================================
+
+The complete, field-by-field API is specified in
+\texttt{docs/openapi.yaml} (OpenAPI 3.1), generated from the real handlers
+and checked against a live server rather than written from a design
+document. The table below is a summary, not a substitute for that
+specification.
+
+\footnotesize
+\begin{longtable}{@{} >{\raggedright\arraybackslash}p{1.5cm} >{\raggedright\arraybackslash\ttfamily}p{5.9cm} p{7.4cm} @{}}
+\toprule
+\textbf{Method} & \textbf{Path} & \textbf{Purpose} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Method} & \textbf{Path} & \textbf{Purpose} \\
+\midrule
+\endhead
+GET & \texttt{/healthz} & Reports status and the active sandbox driver \\
+POST & \texttt{/v1/sandboxes} & Creates a sandbox, returns its ID \\
+GET & \texttt{/v1/sandboxes} & Lists all live sandboxes \\
+GET & \texttt{/v1/sandboxes/\{id\}} & Inspects a sandbox \\
+DELETE & \texttt{/v1/sandboxes/\{id\}} & Destroys a sandbox and its state \\
+POST & \texttt{/v1/sandboxes/\{id\}/\allowbreak exec} & Runs a command inside the sandbox; returns stdout/stderr/exit code \\
+\addlinespace
+GET & \texttt{/v1/sandboxes/\{id\}/\allowbreak budget} & Current limit, spent, and tripped state \\
+POST & \texttt{/v1/sandboxes/\{id\}/\allowbreak spend} & Records self-reported spend against the ledger \\
+GET & \texttt{/v1/sandboxes/\{id\}/\allowbreak spend} & Full spend ledger \\
+POST & \texttt{/v1/sandboxes/\{id\}/\allowbreak budget/reset} & Un-trips the breaker, keeps history \\
+\addlinespace
+PUT & \texttt{/v1/memory/\{namespace\}/\allowbreak\{key\}} & Writes a new version of a key \\
+GET & \texttt{/v1/memory/\{namespace\}/\allowbreak\{key\}} & Reads the latest version \\
+GET & \texttt{/v1/memory/\{namespace\}/\allowbreak\{key\}/\allowbreak history} & Full version history \\
+GET & \texttt{/v1/memory/\{namespace\}/\allowbreak\{key\}/\allowbreak versions/\{n\}} & A specific version \\
+POST & \texttt{/v1/memory/\{namespace\}/\allowbreak\{key\}/\allowbreak rollback/\{n\}} & Rolls back to an earlier version (as a new version) \\
+GET & \texttt{/v1/memory/\{namespace\}} & Lists keys in a namespace \\
+\addlinespace
+POST & \texttt{/v1/sandboxes/\{id\}/\allowbreak checkpoints} & Snapshots filesystem and memory namespace \\
+GET & \texttt{/v1/checkpoints/\{id\}} & Inspects a checkpoint \\
+POST & \texttt{/v1/checkpoints/\{id\}/fork} & Forks a new, independent sandbox from a checkpoint \\
+\bottomrule
+\caption{Summary of the BaseConsole control-plane API. One field-naming inconsistency worth knowing for raw HTTP clients: sandbox/exec responses use Go's default capitalised field names (\texttt{ID}, \texttt{Stdout}, \texttt{ExitCode}), while budget/memory/checkpoint responses use explicit \texttt{snake\_case} tags (\texttt{sandbox\_id}, \texttt{memory\_namespace}). All three SDKs already handle this difference; it only matters if calling the API directly.}
+\end{longtable}
+
+% =====================================================================
+\section{User Manual}
+% =====================================================================
+
+\subsection{Running the server}
+
+\begin{lstlisting}[language=bash]
+go build -o baseconsole-server ./cmd/server
+BASECONSOLE_ADDR=:8080 \
+BASECONSOLE_STATE_DIR=/tmp/baseconsole-sandboxes \
+./baseconsole-server
+\end{lstlisting}
+
+\texttt{BASECONSOLE\_DRIVER} selects the sandbox backend: \texttt{bwrap}
+(default) or \texttt{firecracker} (fails fast, see
+Section~\ref{sec:honest-limits}). Requires \texttt{bwrap} (bubblewrap) on
+\texttt{PATH} -- ships by default on most modern Linux distributions, or
+install with the system package manager (e.g.\ \texttt{apt-get install
+bubblewrap}). Then open \texttt{http://localhost:8080} for the embedded
+dashboard, or call the API directly.
+
+\subsection{Using the SDKs}
+
+\textbf{Python} (\texttt{pip install baseconsole}, once published):
+\begin{lstlisting}[language=Python]
+from baseconsole import BaseConsole
+
+bc = BaseConsole("http://localhost:8080")
+sb = bc.create_sandbox()
+print(sb.exec(["echo", "hello"]).stdout)
+sb.destroy()
+\end{lstlisting}
+
+\textbf{TypeScript} (\texttt{npm install @baseconsole/sdk}, once
+published):
+\begin{lstlisting}[language=]
+import { BaseConsole } from "@baseconsole/sdk";
+
+const bc = new BaseConsole("http://localhost:8080");
+const sb = await bc.createSandbox();
+console.log((await sb.exec(["echo", "hello"])).stdout);
+await sb.destroy();
+\end{lstlisting}
+
+\textbf{Go} (\texttt{go get github.com/baseconsole/baseconsole/sdk/go}):
+\begin{lstlisting}[language=Go]
+import baseconsole "github.com/baseconsole/baseconsole/sdk/go"
+
+bc := baseconsole.New("http://localhost:8080", baseconsole.Options{})
+sb, _ := bc.CreateSandbox(baseconsole.CreateSandboxOptions{})
+result, _ := sb.Exec([]string{"echo", "hello"}, baseconsole.ExecOptions{})
+fmt.Println(result.Stdout)
+sb.Destroy()
+\end{lstlisting}
+
+All three SDKs are verified against a running server via their own
+integration suites, not just written against the API shape on paper. Each
+also exposes a \texttt{memory} client
+(\texttt{bc.memory("agent-1").set(...)} in Python) and a
+\texttt{checkpoint}/\texttt{fork} call matching the raw API's shape.
+
+\subsection{Testing}
+
+\begin{lstlisting}[language=bash]
+go test ./...
+\end{lstlisting}
+
+29 tests span \texttt{internal/memory}, \texttt{internal/guard},
+\texttt{internal/sandbox}, and \texttt{internal/timetravel}, plus
+HTTP-level integration tests in \texttt{internal/api} that spin up a real
+server with \texttt{httptest} and exercise the full sandbox lifecycle,
+budget breaker, checkpoint/fork, and API-key auth over real HTTP. Sandbox
+and API tests need \texttt{bwrap} on the host and skip cleanly, rather
+than failing, if it is missing. Each SDK has its own integration suite
+that runs against a real, already-built server binary, with no mocking of
+the driver, memory store, budget breaker, or checkpoints.
+\texttt{.github/workflows/ci.yml} runs all of the above, including a
+dedicated job that builds one server binary and runs every SDK's
+integration suite against live instances of it, on every push and pull
+request to \texttt{main}.
+
+\subsection{Deploying the website}
+
+The product site (\texttt{website/}) is a separate Next.js application
+with its own deploy path: Cloudflare Workers via the OpenNext adapter
+(\texttt{@opennextjs/cloudflare}), replacing an earlier, now-deprecated
+Cloudflare Pages adapter that could not build against the site's current
+Next.js version.
+
+\begin{enumerate}[leftmargin=1.4em]
+  \item Push the repository to GitHub.
+  \item Cloudflare dashboard $\rightarrow$ Workers \& Pages $\rightarrow$
+    Create $\rightarrow$ Workers $\rightarrow$ Connect to Git $\rightarrow$
+    select this repository.
+  \item Build settings: root directory \texttt{website}; build command
+    \texttt{npm run build:worker}.
+  \item Add every variable from \texttt{.env.example} under
+    Settings $\rightarrow$ Environment variables, for both Production and
+    Preview.
+  \item Deploy. Every push to \texttt{main} afterward redeploys
+    automatically.
+  \item Add the custom domain \texttt{baseconsole.dev} under
+    Settings $\rightarrow$ Domains \& Routes.
+\end{enumerate}
+
+Two compatibility risks are flagged in \texttt{website/README.md} and
+should be checked before relying on this pipeline: the Next.js version in
+use (16.5.3) is very new relative to the OpenNext adapter and has not been
+build-verified end-to-end outside this project's own local testing; and
+Next.js 16's renamed \texttt{proxy.ts} convention (replacing
+\texttt{middleware.ts}) has unverified third-party reports of not yet
+being recognised by the adapter, with a documented fallback
+(duplicating the gate logic into a \texttt{middleware.ts}) if that proves
+true in practice.
+
+% =====================================================================
+\section{Honest Limitations}
+\label{sec:honest-limits}
+% =====================================================================
+
+This section exists because a technical document that only lists
+capabilities is not trustworthy. Everything below is a real, current gap,
+not a hedge.
+
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{No real second isolation driver yet.} Firecracker
+    selection fails fast and honestly rather than silently degrading, but
+    its actual sandbox-execution logic does not exist yet. Today,
+    BaseConsole offers one real isolation level (Linux namespaces), while
+    several competitors (Section~\ref{sec:competitors}) already ship
+    microVM isolation in production at scale.
+  \item \textbf{Budget enforcement is self-reported, not metered.} An
+    agent or harness that does not call \texttt{record\_spend} is not
+    actually budget-limited, despite the breaker's enforcement being real
+    once spend is reported.
+  \item \textbf{Resource limits depend on host cgroup delegation}, which
+    is not available by default on plain containers, most CI runners, or
+    this project's own development machine; the honest-failure path is
+    tested, but the limit itself silently does nothing on an
+    undelegated host.
+  \item \textbf{Checkpoint/fork is whole-copy, not block-level
+    copy-on-write}, and only supported on the \texttt{bwrap} driver.
+  \item \textbf{No production deployment exists yet.} The Cloudflare
+    Workers build for the website has not been verified end-to-end; none
+    of the three release pipelines (PyPI, npm, Docker/GHCR) have
+    published a real release.
+  \item \textbf{No paying customers, no signed design partners, and no
+    verified production traffic} as of this writing.
+\end{itemize}
+
+% =====================================================================
+\section{Current Status and Roadmap}
+\label{sec:status}
+% =====================================================================
+
+\subsection{What is built and tested today}
+
+\begin{itemize}[leftmargin=1.4em]
+  \item Go control-plane server: sandbox lifecycle, \texttt{bwrap}
+    isolation, versioned memory, budget circuit breaker, checkpoint/fork,
+    best-effort resource limits, API-key auth.
+  \item Python, TypeScript, and Go SDKs, each with its own integration
+    suite run against a real server binary.
+  \item An embedded, dependency-free dashboard
+    (\texttt{web/dashboard}).
+  \item A complete OpenAPI 3.1 specification (\texttt{docs/openapi.yaml}).
+  \item A marketing and authentication website (Next.js, GitHub OAuth via
+    Auth.js, Stripe Checkout integration point), currently running
+    locally; not yet deployed.
+  \item Continuous integration covering the Go server, all three SDKs,
+    and a dedicated cross-SDK integration job, on every push and pull
+    request to \texttt{main}.
+\end{itemize}
+
+\subsection{What is designed but not built}
+
+\begin{itemize}[leftmargin=1.4em]
+  \item The Firecracker driver's actual execution logic.
+  \item A trusted (metered, rather than self-reported) spend-reporting
+    path for the budget breaker.
+  \item GitHub OAuth App credentials for the deployed site (local dev
+    only, currently).
+  \item A finalised Pro pricing figure and a live Stripe Price object.
+  \item Verified Cloudflare Workers deployment of the website.
+  \item A first real publish on any of the three release pipelines
+    (PyPI, npm, Docker/GHCR).
+\end{itemize}
+
+\subsection{Near-term priorities, in rough order}
+
+\begin{enumerate}[leftmargin=1.4em]
+  \item Create the GitHub OAuth App(s) and finish wiring sign-in end to
+    end, locally and in production.
+  \item Verify the Cloudflare Workers build and deploy the website.
+  \item Trigger a first real release on each of the three pipelines.
+  \item Decide and implement the production spend-reporting path before
+    offering the budget breaker as a trusted guarantee to any external
+    user.
+  \item Scope and begin the Firecracker driver's real implementation.
+\end{enumerate}
+
+% =====================================================================
+\section{Glossary}
+% =====================================================================
+
+\begin{description}[leftmargin=1.6em, style=nextline]
+  \item[Sandbox] An isolated execution environment created and destroyed
+    through the BaseConsole API; the unit everything else (memory
+    namespace, budget, checkpoint) is scoped to or associated with.
+  \item[bwrap (bubblewrap)] An unprivileged Linux sandboxing tool using
+    namespaces; BaseConsole's default and only fully-implemented
+    isolation driver.
+  \item[Firecracker] A lightweight virtual-machine monitor (microVM)
+    originally built by AWS; BaseConsole's planned, not yet implemented,
+    stronger-isolation driver.
+  \item[Checkpoint] A snapshot of a sandbox's working directory and a
+    memory namespace's current key versions, taken together.
+  \item[Fork] A new, independent sandbox created from a checkpoint; the
+    fork and its origin evolve independently afterward.
+  \item[Budget circuit breaker] A per-sandbox spend ceiling that refuses
+    further execution once self-reported spend reaches it.
+  \item[Control plane] The BaseConsole server and API that create,
+    manage, and tear down sandboxes and their associated state --
+    distinct from the sandboxes themselves, which are the data plane.
+\end{description}
+
+\end{document}
