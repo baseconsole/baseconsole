@@ -1,5 +1,16 @@
 import { signIn } from "@/lib/auth";
 
+// This route reads the callbackUrl search param (via the async
+// LoginSearchParamsField below) to build the hidden form field that
+// tells GitHub OAuth where to send the user back to after signing in -
+// that's inherently per-request. No special route config is needed
+// for that here: Cache Components is OFF (see next.config.ts), so
+// Next 16 already renders every route dynamically by default unless
+// it's explicitly cached. (An earlier version of this file set
+// `export const instant = false` - that flag only exists when
+// cacheComponents is on, and fails the build otherwise, which is why
+// it's gone now.)
+
 export default function LoginPage({
   searchParams,
 }: {
@@ -22,7 +33,7 @@ export default function LoginPage({
         <LoginSearchParamsField searchParams={searchParams} />
         <button
           type="submit"
-          className="mt-6 w-full rounded-md bg-[#2EE6A6] px-4 py-2 font-medium text-[#0D1512] hover:bg-[#67f0c0]"
+          className="mt-6 w-full rounded-md bg-[#2EE6A6] px-4 py-2 font-medium text-white hover:bg-[#67F0C0]"
         >
           Continue with GitHub
         </button>

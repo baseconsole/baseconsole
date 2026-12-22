@@ -1,6 +1,17 @@
 import { auth } from "@/lib/auth";
 import { CheckoutButton } from "./checkout-button";
 
+// This route reads the signed-in user's session on every request
+// (plan, name, email) and is already gated behind middleware.ts's
+// sign-in check - it's never meant to be statically prerendered or
+// shared across users. No special route config is needed for that
+// here: Cache Components is OFF (see next.config.ts), so Next 16
+// already defaults every route to dynamic rendering unless it's
+// explicitly cached, which is what this route wants anyway. (An
+// earlier version of this file set `export const instant = false` -
+// that flag only exists when cacheComponents is on, and fails the
+// build otherwise, which is why it's gone now.)
+
 export default async function DashboardPage() {
   const session = await auth();
   const plan = session?.user.plan ?? "free";
@@ -20,7 +31,7 @@ export default async function DashboardPage() {
           Per-user API key issuance against the control-plane server is not
           wired up yet - this is the next real integration point once the
           plan/subscription data store decision is made (see the webhook
-          handler's comments). For now this panel is a placeholder showing
+          handler&apos;s comments). For now this panel is a placeholder showing
           where that key will be issued and rotated.
         </p>
       </div>

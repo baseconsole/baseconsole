@@ -1,11 +1,22 @@
-# Cloudflare Pages config for the BaseConsole website. Most Pages
-# settings (build command, output directory, env vars) are set in the
-# dashboard when you connect the GitHub repo - see website/README.md -
-# this file covers what Pages reads automatically from the repo root
-# of the connected project (set "Root directory" to "website" in the
-# Pages project settings, since this lives alongside the Go server).
+# Cloudflare Workers config for the BaseConsole website, built via the
+# OpenNext adapter (@opennextjs/cloudflare) - see website/README.md.
+# Replaces an earlier @cloudflare/next-on-pages + Pages setup: that
+# package is deprecated and caps out at Next.js 15.5.2, so it can't
+# build this app (Next 16.5.3). This Workers + OpenNext path is
+# Cloudflare's own recommended route for current Next.js versions.
 name = "baseconsole-website"
+main = ".open-next/worker.js"
 compatibility_date = "2026-01-01"
 compatibility_flags = ["nodejs_compat"]
 
-pages_build_output_dir = ".vercel/output/static"
+[assets]
+directory = ".open-next/assets"
+binding = "ASSETS"
+
+[observability]
+enabled = true
+
+# Waitlist storage (see src/app/api/waitlist/route.ts).
+[[kv_namespaces]]
+binding = "WAITLIST_KV"
+id = "45c36e6a202a461daa20fb08e600b55d"

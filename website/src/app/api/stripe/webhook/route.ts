@@ -17,11 +17,22 @@
 // this webhook is exactly where that gets fixed.
 import Stripe from "stripe";
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
+// Constructed lazily, inside the handler, rather than at module scope -
+// see the matching comment in ../checkout/route.ts for why: a
+// module-scope `new Stripe("")` with STRIPE_SECRET_KEY still blank
+// fails Next's production build outright, even though this route is
+// never invoked during that build step.
+function getStripe() {
+  if (!process.env.STRIPE_SECRET_KEY) {
+    throw new Error("STRIPE_SECRET_KEY is not set");
+  }
+  return new Stripe(process.env.STRIPE_SECRET_KEY);
+}
 
 export async function POST(req: Request) {
   const body = await req.text();
   const sig = req.headers.get("stripe-signature");
+  const stripe = getStripe();
 
   let event: Stripe.Event;
   try {

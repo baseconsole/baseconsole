@@ -1,8 +1,28 @@
 @import "tailwindcss";
 
+/*
+ * Mint-on-dark palette - the original BaseConsole theme, restored
+ * after a brief IBM Carbon (blue/gray/black) experiment that didn't
+ * land well on the actual pages. One unified dark surface throughout
+ * (no separate light body with a black header/footer bracket) - mint
+ * (#2EE6A6) is the sole interactive accent, same as the console/CLI
+ * visual identity the logo mark was built around.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #0D1512;
+  --foreground: #F3FBF8;
+
+  --bc-bg: #0D1512;            /* page background */
+  --bc-surface: #121F19;       /* card/surface, slightly lighter than page */
+  --bc-tint: #102019;          /* tinted section background */
+  --bc-border: #1F3A30;        /* default border */
+  --bc-border-strong: #2A4F3F; /* stronger border */
+  --bc-text: #F3FBF8;          /* primary text */
+  --bc-text-secondary: #9FE6C9;/* secondary text */
+  --bc-text-muted: #6FA98C;    /* muted/caption text */
+  --bc-accent: #2EE6A6;        /* mint */
+  --bc-accent-hover: #67F0C0;  /* lighter mint on hover */
+  --bc-on-accent: #0D1512;     /* text drawn on top of a mint button */
 }
 
 @theme inline {
@@ -12,15 +32,31 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+/*
+ * A flat dark field still benefits from a little texture rather than
+ * a dead-flat fill, so the body keeps the same faint woven crosshatch
+ * as before, just flipped to faint light lines instead of dark ones
+ * so it still reads against the (now dark) background. Absent
+ * wherever a section sets its own solid surface color (bg-[#121F19]
+ * cards, the tinted bc-tint band).
+ */
 body {
-  background: var(--background);
+  background-color: var(--background);
+  background-image:
+    repeating-linear-gradient(
+      45deg,
+      rgba(243, 251, 248, 0.03) 0px,
+      rgba(243, 251, 248, 0.03) 1px,
+      transparent 1px,
+      transparent 15px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(243, 251, 248, 0.03) 0px,
+      rgba(243, 251, 248, 0.03) 1px,
+      transparent 1px,
+      transparent 15px
+    );
+  background-attachment: fixed;
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
 }

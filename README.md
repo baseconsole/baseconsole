@@ -33,9 +33,10 @@ monorepo: the Go control-plane server, SDKs and the dashboard all live here.
   publish yet beyond the PyPI placeholder.
 - `website` - the product site (Next.js): landing page, pricing, GitHub
   sign-in, gated dashboard. A separate stack and deploy pipeline
-  (Cloudflare Pages) from everything else here - see `website/README.md`
-  before touching it, especially the note on why this folder must not
-  stay inside a OneDrive-synced path once you run `npm install`.
+  (Cloudflare Workers via the OpenNext adapter) from everything else
+  here - see `website/README.md` before touching it, especially the
+  "Local development" notes on running `npm install` yourself in a
+  normal terminal rather than through an AI device bridge.
 
 ## Running the server
 

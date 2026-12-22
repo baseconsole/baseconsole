@@ -70,43 +70,113 @@ npm run dev
    (`stripe listen --forward-to localhost:3000/api/stripe/webhook`)
    instead, which gives you its own webhook secret for that session.
 
-## Deploying: Cloudflare Pages connected to GitHub
+## Deploying: Cloudflare Workers via the OpenNext adapter
+
+Earlier drafts of this README pointed at Cloudflare Pages with the
+`@cloudflare/next-on-pages` adapter. That adapter is now deprecated
+upstream and its last release caps out at Next.js 15.5.2 - it cannot
+build this app on Next.js 16.5.3 at all (confirmed: `npm install`
+fails with an unresolvable peer-dependency conflict on `next`). This
+has been switched to Cloudflare's actively-maintained path instead:
+Cloudflare Workers via the OpenNext adapter, `@opennextjs/cloudflare`.
+This is what's now wired into `package.json`, `wrangler.toml` and the
+new `open-next.config.ts` at the repo root of `website/`.
 
 1. Push this repo to GitHub (as always).
-2. Cloudflare dashboard -> **Workers & Pages -> Create -> Pages ->
-   Connect to Git** -> authorize GitHub -> select this repo.
+2. Cloudflare dashboard -> **Workers & Pages -> Create -> Workers ->
+   Connect to Git** (Cloudflare's GitHub-connected CI for Workers is
+   called "Workers Builds") -> authorize GitHub -> select this repo.
 3. Build settings:
    - **Root directory**: `website`
-   - **Build command**: `npm run pages:build`
-   - **Build output directory**: `.vercel/output/static`
-   - Framework preset: Next.js (if offered; otherwise leave as above,
-     the `@cloudflare/next-on-pages` adapter handles the Next-to-Pages
-     translation regardless of preset detection).
+   - **Build command**: `npm run build:worker`
+   - Cloudflare may also offer an automatic Next.js detection path
+     (shows up in some docs as "vinext") that skips most manual
+     config. If the dashboard offers that for this repo, it's worth
+     trying first since it needs less upkeep than the explicit
+     OpenNext config here - just confirm the deployed app actually
+     signs in and gates `/dashboard` correctly before relying on it,
+     since this wasn't verified against vinext specifically.
 4. Add every variable from `.env.example` under **Settings ->
-   Environment variables**, for both Production and Preview
-   environments (use test-mode Stripe keys for Preview).
-5. Deploy. Every push to `main` after this redeploys automatically;
-   every PR branch gets its own `*.pages.dev` preview URL.
-6. Custom domain: Pages project -> **Custom domains -> Set up a custom
-   domain** -> `baseconsole.dev`. Since the domain's DNS is already on
-   Cloudflare, this is close to one click - Cloudflare adds the
-   necessary DNS record for you rather than asking you to do it
-   manually elsewhere.
+   Environment variables / Secrets**, for both Production and Preview.
+   This now includes `RESEND_API_KEY` / `WAITLIST_NOTIFY_EMAIL` for the
+   waitlist notification email (see `src/app/api/waitlist/route.ts`) -
+   signups themselves still work without it, you just won't get emailed.
+   `AUTH_SECRET`, `AUTH_GITHUB_ID` and `AUTH_GITHUB_SECRET` must be set
+   here too - Cloudflare's production/preview Workers runtime doesn't
+   read `.env.local` at all, same reason local preview needs `.dev.vars`
+   (see below). Without `AUTH_SECRET` specifically, every request 500s,
+   because `NextAuth({...})` (`src/lib/auth.ts`) throws at module init
+   the moment the Worker cold-starts, and that module is pulled in by
+   `middleware.ts`, which runs on every request.
+4a. Create the waitlist's KV namespace (`wrangler kv namespace create
+   WAITLIST_KV`), then uncomment and fill in the `[[kv_namespaces]]`
+   block at the bottom of `wrangler.toml` with the id it prints. Without
+   this, waitlist signups in production return a 503 rather than
+   silently discarding them.
+5. Deploy. Every push to `main` after this redeploys automatically.
+6. Custom domain: Worker -> **Settings -> Domains & Routes -> Add** ->
+   `baseconsole.dev`. Since the domain's DNS is already on Cloudflare,
+   this is close to one click.
 
-### One compatibility thing worth checking before you rely on this
+### Two compatibility things worth checking before you rely on this
 
-This scaffold was built against Next.js 16.5.3, which is very new.
-`@cloudflare/next-on-pages` (the adapter that makes a Next.js app
-deployable to Pages) has historically lagged a few weeks behind major
-Next releases. Run `npm run pages:build` locally and confirm it
-succeeds before wiring up the GitHub connection - if it fails on this
-Next version, the fallback is either pinning Next to the adapter's last
-verified-compatible version, or switching to Cloudflare Workers with
-OpenNext's Cloudflare adapter instead (a different, more actively
-maintained path for very new Next versions). This was not verified as
-part of this scaffold - I did not have a way to run `npm install` /
-`npm run build` here (see the note below), so treat "it builds for
-Cloudflare" as unverified until you've run it yourself.
+- This scaffold targets Next.js 16.5.3, which is very new. Run
+  `npm run build:worker` locally and confirm it succeeds before
+  wiring up the GitHub connection. This was not verified as part of
+  this scaffold - I did not have a way to run `npm install` / a full
+  build here (see the note below), so treat "it builds for
+  Cloudflare" as unverified until you've run it yourself.
+- Next.js 16's **Cache Components** feature is OFF in
+  `next.config.ts` (it was on initially), because it is not supported
+  on Cloudflare Workers yet (tracked at
+  https://github.com/opennextjs/opennextjs-cloudflare/pull/1318, and
+  the build itself warns about this every run). Confirmed, not just
+  theoretical: with it on, `next build` and the OpenNext bundling step
+  both succeeded, the Worker started, but every request to a dynamic
+  route (`/`, `/dashboard`, `/login`, ...) either 500'd or hung until
+  Workers killed it, logging "Uncaught Error: ... your Worker's code
+  had hung" and "This promise was created by a request that has since
+  ended, so it can never settle." Cache Components works by
+  constructing promises that deliberately never resolve as a sentinel
+  during prerendering - fine in long-lived Node, fatal in Workers'
+  per-request isolate model. Leave this off until that tracking issue
+  closes. One consequence: `export const instant = false` (previously
+  in `dashboard/page.tsx` and `login/page.tsx`) only exists as a route
+  config when `cacheComponents` is on, and fails the build otherwise
+  ("Route segment config \"instant\" requires nextConfig.cacheComponents
+  to be enabled") - both lines were removed, since routes are dynamic
+  by default again with Cache Components off.
+- Next.js 16 renamed `middleware.ts` to `proxy.ts`. This repo uses
+  `middleware.ts` (see `website/middleware.ts`), NOT `proxy.ts`,
+  because `@opennextjs/cloudflare` does not yet recognize `proxy.ts`
+  (tracked upstream as opennextjs/opennextjs-cloudflare issue #1277).
+  This was confirmed, not just a rumor: with `proxy.ts`, `next build`
+  succeeded but the `opennextjs-cloudflare build` bundling step then
+  failed with "File server/middleware.js does not exist", because
+  OpenNext's file-tracing step still looks for the old
+  `middleware.ts` convention to locate and copy the compiled output
+  into the Workers bundle. Separately, `proxy.ts` is locked to the
+  Node.js runtime, which Cloudflare's `workerd` runtime doesn't
+  support for middleware anyway. `middleware.ts` is deprecated in
+  plain Next.js 16 (logs a warning) but still works, and is required
+  for this specific adapter until it adds `proxy.ts` support -
+  revisit this once opennextjs-cloudflare issue #1277 closes.
+
+### Local Workers preview needs `.dev.vars`, not just `.env.local`
+
+`npm run preview` (`opennextjs-cloudflare build && ... preview`) runs
+the built app under `wrangler`/`workerd` - the real Workers runtime,
+not Next's own dev server - and that runtime only reads `.dev.vars`
+(gitignored, same as `.env.local`), never `.env.local`. This bit once:
+`next build` and the OpenNext bundling step both succeeded, but every
+page request came back as a 500 until `.dev.vars` existed with at
+least `AUTH_SECRET` set, for the exact reason described in point 4
+above. `.dev.vars` now exists with `AUTH_SECRET` (copied from
+`.env.local`) plus placeholder `AUTH_GITHUB_ID`/`AUTH_GITHUB_SECRET`
+(sign-in itself still won't work until the real GitHub OAuth App
+exists - see the GitHub OAuth App section above - but NextAuth no
+longer throws on init). Keep `.dev.vars` in sync with `.env.local` by
+hand when you add new vars.
 
 ## Run `npm install` from a normal local terminal, not through Claude
 

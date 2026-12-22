@@ -6,7 +6,20 @@ import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { auth } from "@/lib/auth";
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
+// Constructed lazily, inside the handler, rather than at module scope.
+// Next's production build (`next build`, which `opennextjs-cloudflare
+// build` runs) statically evaluates every route module to collect page
+// data - with STRIPE_SECRET_KEY blank (no Stripe account wired up yet),
+// a module-scope `new Stripe("")` throws during that collection step
+// and fails the entire build, even though this route is never called
+// in that process. Lazy construction defers that failure to an actual
+// request, where it belongs.
+function getStripe() {
+  if (!process.env.STRIPE_SECRET_KEY) {
+    throw new Error("STRIPE_SECRET_KEY is not set");
+  }
+  return new Stripe(process.env.STRIPE_SECRET_KEY);
+}
 
 export async function POST(req: Request) {
   const session = await auth();
@@ -15,6 +28,7 @@ export async function POST(req: Request) {
   }
 
   const origin = new URL(req.url).origin;
+  const stripe = getStripe();
   const checkout = await stripe.checkout.sessions.create({
     mode: "subscription",
     customer_email: session.user.email ?? undefined,
