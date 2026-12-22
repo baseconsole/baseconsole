@@ -23,6 +23,16 @@ import GitHub from "next-auth/providers/github";
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [GitHub],
   session: { strategy: "jwt" },
+  // Required outside Vercel: Auth.js only trusts the incoming request's
+  // Host header by default on Vercel, where it controls the edge and
+  // that header can't be spoofed. Everywhere else - including Cloudflare
+  // Workers, our deploy target - it refuses to infer the callback URL
+  // from the request and throws, which next-auth's generic error page
+  // shows as "Configuration" with no further detail. This was caught by
+  // clicking "Continue with GitHub" in production and getting that exact
+  // error on /api/auth/signin/github, before any redirect to GitHub even
+  // happened - so it's not a bad client ID/secret, it's this.
+  trustHost: true,
   callbacks: {
     async jwt({ token, trigger, session }) {
       // The checkout success page calls `update()` with the new plan
