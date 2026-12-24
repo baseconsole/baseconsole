@@ -24,7 +24,7 @@ export default function LoginPage({
           const callbackUrl = (formData.get("callbackUrl") as string) || "/dashboard";
           await signIn("github", { redirectTo: callbackUrl });
         }}
-        className="w-full max-w-sm rounded-lg border border-[#1F3A30] p-8 text-center"
+        className="w-full max-w-sm rounded-sm border border-[#1F3A30] p-8 text-center"
       >
         <h1 className="text-xl font-semibold">Sign in to BaseConsole</h1>
         <p className="mt-2 text-sm text-[#9FE6C9]">
@@ -33,7 +33,7 @@ export default function LoginPage({
         <LoginSearchParamsField searchParams={searchParams} />
         <button
           type="submit"
-          className="mt-6 w-full rounded-md bg-[#2EE6A6] px-4 py-2 font-medium text-white hover:bg-[#67F0C0]"
+          className="mt-6 w-full rounded-sm bg-[#2EE6A6] px-4 py-2 font-medium text-white hover:bg-[#67F0C0]"
         >
           Continue with GitHub
         </button>

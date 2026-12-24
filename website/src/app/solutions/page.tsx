@@ -28,7 +28,7 @@ export default function SolutionsPage() {
         </p>
         <div className="mt-12 space-y-8">
           {AUDIENCES.map((a) => (
-            <div key={a.name} className="rounded-lg border border-[#1F3A30] bg-[#121F19] p-8">
+            <div key={a.name} className="rounded-sm border border-[#1F3A30] bg-[#121F19] p-8">
               <h2 className="text-xl font-medium text-[#2EE6A6]">{a.name}</h2>
               <p className="mt-3 text-[#9FE6C9]">{a.body}</p>
             </div>

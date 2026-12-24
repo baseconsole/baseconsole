@@ -25,7 +25,7 @@ export default async function DashboardPage() {
         Current plan: <span className="text-[#2EE6A6] font-medium">{plan}</span>
       </p>
 
-      <div className="mt-8 rounded-lg border border-[#1F3A30] p-6">
+      <div className="mt-8 rounded-sm border border-[#1F3A30] p-6">
         <h2 className="font-medium">API access</h2>
         <p className="mt-2 text-sm text-[#9FE6C9]">
           Per-user API key issuance against the control-plane server is not
@@ -37,7 +37,7 @@ export default async function DashboardPage() {
       </div>
 
       {plan === "free" && (
-        <div className="mt-6 rounded-lg border border-[#2EE6A6] p-6">
+        <div className="mt-6 rounded-sm border border-[#2EE6A6] p-6">
           <h2 className="font-medium text-[#2EE6A6]">Upgrade to Pro</h2>
           <p className="mt-2 text-sm text-[#9FE6C9]">
             Higher sandbox limits, longer checkpoint retention, priority

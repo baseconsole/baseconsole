@@ -7,6 +7,7 @@ const COLUMNS: { title: string; links: { href: string; label: string; external?:
       { href: "/products", label: "Products" },
       { href: "/pricing", label: "Pricing" },
       { href: "/solutions", label: "Solutions" },
+      { href: "https://foundry.baseconsole.dev", label: "Foundry", external: true },
     ],
   },
   {

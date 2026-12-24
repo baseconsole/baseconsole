@@ -7,6 +7,12 @@
  * (no separate light body with a black header/footer bracket) - mint
  * (#2EE6A6) is the sole interactive accent, same as the console/CLI
  * visual identity the logo mark was built around.
+ *
+ * Type: JetBrains Mono carries headlines and anything naming a literal
+ * path, route or identifier - this is a console product, so its own
+ * display face is the thing it already quotes constantly (POST
+ * /v1/sandboxes/{id}/exec). Work Sans carries prose. Neither is the
+ * Next.js starter's Geist pairing.
  */
 :root {
   --background: #0D1512;
@@ -28,8 +34,8 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
 }
 
 /*
@@ -59,4 +65,9 @@ body {
     );
   background-attachment: fixed;
   color: var(--foreground);
+  font-family: var(--font-body), sans-serif;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display), monospace;
 }

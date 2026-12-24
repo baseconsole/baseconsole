@@ -25,7 +25,7 @@ export default function PricingPage() {
         <h1 className="text-3xl font-semibold text-center">Pricing</h1>
         <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 gap-6">
           {TIERS.map((tier) => (
-            <div key={tier.name} className="rounded-lg border border-[#1F3A30] bg-[#121F19] p-8">
+            <div key={tier.name} className="rounded-sm border border-[#1F3A30] bg-[#121F19] p-8">
               <h2 className="font-medium text-lg">{tier.name}</h2>
               <p className="mt-1 text-2xl font-semibold text-[#2EE6A6]">{tier.price}</p>
               <p className="mt-2 text-sm text-[#9FE6C9]">{tier.blurb}</p>
@@ -36,7 +36,7 @@ export default function PricingPage() {
               </ul>
               <Link
                 href="/dashboard"
-                className="mt-8 block text-center rounded-md bg-[#2EE6A6] px-4 py-2 font-medium text-white hover:bg-[#67F0C0]"
+                className="mt-8 block text-center rounded-sm bg-[#2EE6A6] px-4 py-2 font-medium text-white hover:bg-[#67F0C0]"
               >
                 {tier.name === "Free" ? "Get started" : "Upgrade"}
               </Link>

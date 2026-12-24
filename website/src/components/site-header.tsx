@@ -8,19 +8,15 @@ const NAV = [
   { href: "/developers", label: "Developers" },
   { href: "/solutions", label: "Solutions" },
   { href: "/pricing", label: "Pricing" },
-  { href: "/developers#api-reference", label: "Docs" },
 ];
 
 export function SiteHeader() {
-  // Mobile-only toggle. Below `md` the full nav (5 links + GitHub + Sign
-  // in) doesn't fit next to the logo - `justify-between` just collapses
-  // to flex-start once there's no slack to distribute, which is what
-  // produced "BaseConsoleProduct" glued together with no gap, while the
-  // rest of the links (Pricing, Docs, GitHub, Sign in) got pushed off
-  // the right edge of the viewport with no way to reach them. This
-  // swaps in a hamburger button under `md` that opens a stacked menu
-  // with the same links, instead of trying to cram the same row into a
-  // narrower space.
+  // Mobile-only toggle. Below `md` the full nav (4 links + Foundry +
+  // GitHub + Sign in) doesn't fit next to the logo - `justify-between`
+  // just collapses to flex-start once there's no slack to distribute.
+  // This swaps in a hamburger button under `md` that opens a stacked
+  // menu with the same links, instead of trying to cram the same row
+  // into a narrower space.
   const [open, setOpen] = useState(false);
 
   return (
@@ -28,10 +24,10 @@ export function SiteHeader() {
       <div className="flex items-center justify-between px-6 sm:px-8 py-4 max-w-6xl mx-auto w-full">
         <Link
           href="/"
-          className="font-semibold text-lg tracking-tight"
+          className="font-display text-base tracking-tight"
           onClick={() => setOpen(false)}
         >
-          Base<span className="text-[#2EE6A6]">Console</span>
+          base<span className="text-[#2EE6A6]">console</span>
         </Link>
 
         <nav className="hidden md:flex items-center gap-6 text-sm">
@@ -41,6 +37,12 @@ export function SiteHeader() {
             </Link>
           ))}
           <a
+            href="https://foundry.baseconsole.dev"
+            className="text-[#9FE6C9] hover:text-white"
+          >
+            Foundry
+          </a>
+          <a
             href="https://github.com/baseconsole/baseconsole"
             className="text-[#9FE6C9] hover:text-white"
           >
@@ -48,9 +50,9 @@ export function SiteHeader() {
           </a>
           <Link
             href="/login"
-            className="rounded-md bg-[#2EE6A6] px-4 py-2 font-medium text-[#0D1512] hover:bg-[#67F0C0]"
+            className="rounded-sm bg-[#2EE6A6] px-4 py-2 font-medium text-[#0D1512] hover:bg-[#67F0C0]"
           >
-            Sign in
+            Console
           </Link>
         </nav>
 
@@ -60,7 +62,7 @@ export function SiteHeader() {
           aria-expanded={open}
           aria-controls="mobile-nav"
           aria-label={open ? "Close menu" : "Open menu"}
-          className="md:hidden inline-flex h-9 w-9 items-center justify-center rounded-md border border-[#1F3A30] text-[#9FE6C9]"
+          className="md:hidden inline-flex h-9 w-9 items-center justify-center rounded-sm border border-[#1F3A30] text-[#9FE6C9]"
         >
           {open ? (
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
@@ -90,6 +92,12 @@ export function SiteHeader() {
             </Link>
           ))}
           <a
+            href="https://foundry.baseconsole.dev"
+            className="text-[#9FE6C9] hover:text-white"
+          >
+            Foundry
+          </a>
+          <a
             href="https://github.com/baseconsole/baseconsole"
             className="text-[#9FE6C9] hover:text-white"
           >
@@ -97,10 +105,10 @@ export function SiteHeader() {
           </a>
           <Link
             href="/login"
-            className="rounded-md bg-[#2EE6A6] px-4 py-2 font-medium text-[#0D1512] hover:bg-[#67F0C0] text-center"
+            className="rounded-sm bg-[#2EE6A6] px-4 py-2 font-medium text-[#0D1512] hover:bg-[#67F0C0] text-center"
             onClick={() => setOpen(false)}
           >
-            Sign in
+            Console
           </Link>
         </nav>
       )}

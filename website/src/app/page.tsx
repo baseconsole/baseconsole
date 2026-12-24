@@ -3,6 +3,25 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { WaitlistForm } from "@/components/waitlist-form";
 
+const SURFACES: { host: string; href: string; body: string; external?: boolean }[] = [
+  {
+    host: "baseconsole.dev",
+    href: "/",
+    body: "product, pricing, docs - this page",
+  },
+  {
+    host: "app.baseconsole.dev",
+    href: "/login",
+    body: "the console - sign in, manage sandboxes, billing",
+  },
+  {
+    host: "foundry.baseconsole.dev",
+    href: "https://foundry.baseconsole.dev",
+    body: "Foundry - eval gates, signed artifacts, promotion",
+    external: true,
+  },
+];
+
 const FEATURES = [
   {
     name: "Real isolation",
@@ -22,6 +41,25 @@ const FEATURES = [
   },
 ];
 
+const FOUNDRY_STAGES = [
+  {
+    name: "Draft & sandbox",
+    body: "Register a pipeline against a model ref and a project. Nothing is gated yet - this is where you iterate.",
+  },
+  {
+    name: "Evaluation gate",
+    body: "Dispatch the pipeline's outputs against a golden dataset. A run passes only if its PII leak rate is zero and task accuracy clears the bar you set - scored, not self-reported.",
+  },
+  {
+    name: "Artifact signing",
+    body: "A passed run becomes an Ed25519-signed Release Artifact & Audit Certificate - a manifest, its hash, and a signature, not just a status flag.",
+  },
+  {
+    name: "Target promotion",
+    body: "Promote a signed artifact to record the decision, or export it as a checksummed, air-gapped bundle for a network that never touches the cloud at all.",
+  },
+];
+
 const SDKS = [
   { name: "Python", install: "pip install baseconsole" },
   { name: "Go", install: "go get github.com/baseconsole/baseconsole-go" },
@@ -33,79 +71,140 @@ export default function Home() {
     <>
       <SiteHeader />
       <main className="flex-1">
-        <section className="max-w-4xl mx-auto px-8 pt-20 pb-24 text-center">
-          <h1 className="text-5xl font-semibold tracking-tight leading-tight">
-            The control plane for
-            <br />
-            <span className="text-[#2EE6A6]">autonomous AI agents</span>
-          </h1>
-          <p className="mt-6 text-lg max-w-2xl mx-auto text-[#9FE6C9]">
-            Sandboxed execution, versioned memory, budget limits and
-            time-travel checkpoints - the infrastructure every serious agent
-            deployment needs and nobody wants to build twice.
-          </p>
-          {/*
-            Sign-in isn't wired up yet (no GitHub OAuth App exists - see
-            website/README.md), so a waitlist is the only honest primary
-            call to action right now. Swap this back to a "Get started"
-            button pointing at /login once sign-in actually works.
-          */}
-          <div className="mt-10 flex flex-col items-center gap-4">
-            <WaitlistForm />
-            <Link
-              href="/developers"
-              className="text-sm text-[#9FE6C9] hover:text-[#F3FBF8] underline underline-offset-4"
-            >
-              Already building with it? Read the docs
-            </Link>
+        <section className="max-w-5xl mx-auto px-6 sm:px-8 pt-20 pb-16">
+          <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_1fr] gap-12 items-start">
+            <div>
+              <h1 className="font-display text-3xl sm:text-4xl leading-tight">
+                The control plane for
+                <br />
+                autonomous AI agents
+              </h1>
+              <p className="mt-6 text-base max-w-lg text-[#9FE6C9] leading-relaxed">
+                Sandboxed execution, versioned memory, budget limits and
+                time-travel checkpoints - the infrastructure every serious
+                agent deployment needs and nobody wants to build twice.
+              </p>
+              {/*
+                Sign-in isn't wired up yet (no GitHub OAuth App exists - see
+                website/README.md), so a waitlist is the only honest primary
+                call to action right now. Swap this back to a "Get started"
+                button pointing at /login once sign-in actually works.
+              */}
+              <div className="mt-8 flex flex-col items-start gap-4">
+                <WaitlistForm />
+                <Link
+                  href="/developers"
+                  className="text-sm text-[#9FE6C9] hover:text-[#F3FBF8] underline underline-offset-4"
+                >
+                  Already building with it? Read the docs
+                </Link>
+              </div>
+            </div>
+
+            <div className="border border-[#1F3A30] bg-[#0A100D]">
+              <div className="px-4 py-2 border-b border-[#1F3A30] text-xs text-[#6FA98C] font-display">
+                three surfaces, one account
+              </div>
+              <div>
+                {SURFACES.map((s, i) => {
+                  const inner = (
+                    <>
+                      <div className="font-display text-sm text-[#F3FBF8]">
+                        {s.host}
+                        <span className="text-[#6FA98C]">/</span>
+                      </div>
+                      <div className="mt-1 text-xs text-[#9FE6C9]">{s.body}</div>
+                    </>
+                  );
+                  const className = `block px-4 py-4 hover:bg-[#121F19] transition-colors ${
+                    i !== SURFACES.length - 1 ? "border-b border-[#1F3A30]" : ""
+                  }`;
+                  return s.external ? (
+                    <a key={s.host} href={s.href} className={className}>
+                      {inner}
+                    </a>
+                  ) : (
+                    <Link key={s.host} href={s.href} className={className}>
+                      {inner}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </section>
 
-        <section className="max-w-6xl mx-auto px-8 pb-20 grid grid-cols-1 sm:grid-cols-2 gap-6">
-          {FEATURES.map((f) => (
-            <div key={f.name} className="rounded-lg border border-[#1F3A30] bg-[#121F19] p-6">
-              <h3 className="font-medium text-[#2EE6A6]">{f.name}</h3>
-              <p className="mt-2 text-sm text-[#9FE6C9]">{f.body}</p>
-            </div>
-          ))}
+        <section className="max-w-5xl mx-auto px-6 sm:px-8 py-16">
+          <h2 className="font-display text-lg text-[#6FA98C]">baseconsole.dev</h2>
+          <div className="mt-6 divide-y divide-[#1F3A30] border-t border-b border-[#1F3A30]">
+            {FEATURES.map((f) => (
+              <div key={f.name} className="py-6 grid grid-cols-1 sm:grid-cols-[220px_1fr] gap-2 sm:gap-8">
+                <h3 className="font-display text-sm text-[#2EE6A6]">{f.name}</h3>
+                <p className="text-sm text-[#9FE6C9] leading-relaxed">{f.body}</p>
+              </div>
+            ))}
+          </div>
         </section>
 
         <section className="bg-[#102019] py-16">
-          <div className="max-w-6xl mx-auto px-8">
-            <h2 className="text-2xl font-semibold text-center">Connect your stack</h2>
-            <p className="mt-2 text-center text-[#9FE6C9]">
-              Official SDKs so your agents talk to BaseConsole from whatever
-              you&apos;re already writing them in.
+          <div className="max-w-5xl mx-auto px-6 sm:px-8">
+            <div className="flex items-baseline justify-between flex-wrap gap-2">
+              <h2 className="font-display text-lg text-[#6FA98C]">foundry.baseconsole.dev</h2>
+              <a
+                href="https://foundry.baseconsole.dev"
+                className="text-sm text-[#2EE6A6] hover:underline"
+              >
+                Open Foundry →
+              </a>
+            </div>
+            <p className="mt-3 max-w-xl text-sm text-[#9FE6C9] leading-relaxed">
+              Evaluation, signing and promotion for a pipeline you&apos;re ready to
+              trust with production traffic - four stages, each one an
+              auditable checkpoint rather than a status flag.
             </p>
-            <div className="mt-10 grid grid-cols-1 sm:grid-cols-3 gap-6">
-              {SDKS.map((sdk) => (
-                <div key={sdk.name} className="rounded-lg border border-[#1F3A30] bg-[#121F19] p-6">
-                  <h3 className="font-medium">{sdk.name}</h3>
-                  <code className="mt-3 block text-xs bg-[#0D1512] text-[#9FE6C9] rounded px-3 py-2 overflow-x-auto">
-                    {sdk.install}
-                  </code>
+            <div className="mt-8 divide-y divide-[#1F3A30] border-t border-b border-[#1F3A30]">
+              {FOUNDRY_STAGES.map((s) => (
+                <div key={s.name} className="py-6 grid grid-cols-1 sm:grid-cols-[220px_1fr] gap-2 sm:gap-8">
+                  <h3 className="font-display text-sm text-[#2EE6A6]">{s.name}</h3>
+                  <p className="text-sm text-[#9FE6C9] leading-relaxed">{s.body}</p>
                 </div>
               ))}
             </div>
-            <p className="mt-6 text-center">
-              <Link href="/developers" className="text-[#2EE6A6] hover:underline text-sm">
-                See full quickstarts and the API reference →
-              </Link>
-            </p>
           </div>
         </section>
 
-        <section className="max-w-4xl mx-auto px-8 py-20">
-          <h2 className="text-2xl font-semibold text-center">
-            BaseConsole vs. rolling it yourself
-          </h2>
-          <div className="mt-10 overflow-x-auto">
+        <section className="max-w-5xl mx-auto px-6 sm:px-8 py-16">
+          <h2 className="font-display text-lg text-[#6FA98C]">connect your stack</h2>
+          <p className="mt-3 max-w-xl text-sm text-[#9FE6C9] leading-relaxed">
+            Official SDKs so your agents talk to BaseConsole from whatever
+            you&apos;re already writing them in.
+          </p>
+          <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-px bg-[#1F3A30]">
+            {SDKS.map((sdk) => (
+              <div key={sdk.name} className="bg-[#0A100D] p-6">
+                <h3 className="font-display text-sm">{sdk.name}</h3>
+                <code className="mt-3 block text-xs bg-[#0D1512] text-[#9FE6C9] px-3 py-2 overflow-x-auto">
+                  {sdk.install}
+                </code>
+              </div>
+            ))}
+          </div>
+          <p className="mt-6">
+            <Link href="/developers" className="text-[#2EE6A6] hover:underline text-sm">
+              See full quickstarts and the API reference →
+            </Link>
+          </p>
+        </section>
+
+        <section className="max-w-5xl mx-auto px-6 sm:px-8 py-16">
+          <h2 className="font-display text-lg text-[#6FA98C]">vs. rolling it yourself</h2>
+          <div className="mt-8 overflow-x-auto">
             <table className="w-full text-sm border-collapse">
               <thead>
                 <tr className="border-b border-[#1F3A30] text-left">
-                  <th className="py-3 font-medium text-[#9FE6C9]"></th>
-                  <th className="py-3 font-medium">BaseConsole</th>
-                  <th className="py-3 font-medium text-[#9FE6C9]">Hand-rolled</th>
+                  <th className="py-3 font-normal text-[#6FA98C]"></th>
+                  <th className="py-3 font-display font-normal">BaseConsole</th>
+                  <th className="py-3 font-normal text-[#6FA98C]">Hand-rolled</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#1F3A30]">

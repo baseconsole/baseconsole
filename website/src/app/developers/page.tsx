@@ -44,19 +44,19 @@ export default function DevelopersPage() {
 
         <div className="mt-12 space-y-8">
           {SNIPPETS.map((s) => (
-            <div key={s.name} className="rounded-lg border border-[#1F3A30] bg-[#121F19] p-6">
+            <div key={s.name} className="rounded-sm border border-[#1F3A30] bg-[#121F19] p-6">
               <div className="flex items-center justify-between">
                 <h2 className="font-medium">{s.name}</h2>
                 <code className="text-xs bg-[#0D1512] text-[#9FE6C9] rounded px-2 py-1">{s.install}</code>
               </div>
-              <pre className="mt-4 text-xs bg-[#0D1512] text-[#F3FBF8] rounded-lg p-4 overflow-x-auto">
+              <pre className="mt-4 text-xs bg-[#0D1512] text-[#F3FBF8] rounded-sm p-4 overflow-x-auto">
                 <code>{s.code}</code>
               </pre>
             </div>
           ))}
         </div>
 
-        <div id="api-reference" className="mt-12 rounded-lg border border-[#1F3A30] bg-[#121F19] p-8 scroll-mt-20">
+        <div id="api-reference" className="mt-12 rounded-sm border border-[#1F3A30] bg-[#121F19] p-8 scroll-mt-20">
           <h2 className="font-medium">API reference</h2>
           <p className="mt-2 text-sm text-[#9FE6C9]">
             BaseConsole doesn&apos;t have a hosted docs site yet - the complete,
@@ -71,7 +71,7 @@ export default function DevelopersPage() {
           </a>
         </div>
 
-        <div className="mt-8 rounded-lg border border-[#1F3A30] bg-[#121F19] p-8">
+        <div className="mt-8 rounded-sm border border-[#1F3A30] bg-[#121F19] p-8">
           <h2 className="font-medium">Self-hosting</h2>
           <p className="mt-2 text-sm text-[#9FE6C9]">
             The control-plane server picks its sandbox driver from the{" "}
