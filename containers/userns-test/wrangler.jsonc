@@ -1,0 +1,32 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "baseconsole-userns-test",
+  "compatibility_date": "2026-12-01",
+  "main": "src/index.ts",
+  "containers": [
+    {
+      "name": "userns-test",
+      "class_name": "UsernsTestContainer",
+      "scheduling_policy": "durable_object",
+      "images": {
+        "base": {
+          "dockerfile": "./Dockerfile"
+        }
+      }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "USERNS_TEST_CONTAINER",
+        "class_name": "UsernsTestContainer"
+      }
+    ]
+  },
+  "exports": {
+    "UsernsTestContainer": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    }
+  }
+}

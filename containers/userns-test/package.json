@@ -1,0 +1,12 @@
+{
+  "name": "baseconsole-userns-test",
+  "private": true,
+  "scripts": {
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.0.0",
+    "typescript": "^7.1.2",
+    "wrangler": "^4.0.0"
+  }
+}
