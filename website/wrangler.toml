@@ -12,6 +12,11 @@ compatibility_flags = ["nodejs_compat"]
 [assets]
 directory = ".open-next/assets"
 binding = "ASSETS"
+# Needed so middleware.ts's host-based rewrite (app.baseconsole.dev/ ->
+# /dashboard) actually runs: "/" is a statically prerendered page, and
+# without this Cloudflare serves it straight from the ASSETS binding,
+# bypassing the Worker (and therefore the middleware) entirely.
+run_worker_first = ["/"]
 
 [observability]
 enabled = true

@@ -33,7 +33,7 @@ export default function LoginPage({
         <LoginSearchParamsField searchParams={searchParams} />
         <button
           type="submit"
-          className="mt-6 w-full rounded-sm bg-[#2EE6A6] px-4 py-2 font-medium text-white hover:bg-[#67F0C0]"
+          className="mt-6 w-full rounded-sm bg-[#2EE6A6] px-4 py-2 font-medium text-[#0D1512] hover:bg-[#67F0C0]"
         >
           Continue with GitHub
         </button>

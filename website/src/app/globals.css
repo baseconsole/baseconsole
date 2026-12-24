@@ -29,6 +29,15 @@
   --bc-accent: #2EE6A6;        /* mint */
   --bc-accent-hover: #67F0C0;  /* lighter mint on hover */
   --bc-on-accent: #0D1512;     /* text drawn on top of a mint button */
+
+  /* Status - reuses mint for "good" (it's already the brand's one
+     positive signal) and the existing waitlist-form error red;
+     warning is the one genuinely new addition, kept at the same
+     brightness/saturation as the other two so no single status
+     fights the mint accent for attention. */
+  --bc-success: #2EE6A6;
+  --bc-warning: #E8B339;
+  --bc-danger: #FF8389;
 }
 
 @theme inline {

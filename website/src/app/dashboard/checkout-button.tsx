@@ -21,7 +21,7 @@ export function CheckoutButton() {
     <button
       onClick={startCheckout}
       disabled={loading}
-      className="mt-4 rounded-sm bg-[#2EE6A6] px-4 py-2 font-medium text-white hover:bg-[#67F0C0] disabled:opacity-60"
+      className="mt-4 rounded-sm bg-[#2EE6A6] px-4 py-2 font-medium text-[#0D1512] hover:bg-[#67F0C0] disabled:opacity-60"
     >
       {loading ? "Redirecting…" : "Upgrade to Pro"}
     </button>
