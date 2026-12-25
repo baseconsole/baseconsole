@@ -132,6 +132,72 @@ export default function Home() {
           </div>
         </section>
 
+        <section className="max-w-5xl mx-auto px-6 sm:px-8 pb-16">
+          <div className="browser-chrome">
+            <div className="chrome-bar">
+              <div className="chrome-dots">
+                <i /><i /><i />
+              </div>
+              <div className="chrome-url">
+                <b>https://</b>app.baseconsole.dev/sandboxes
+              </div>
+            </div>
+            <div className="grid grid-cols-[180px_1fr]" style={{ background: "var(--header-bg)", color: "var(--header-text)" }}>
+              <nav className="border-r border-[var(--header-border)] py-4 text-sm">
+                {["Sandboxes", "Memory", "Budgets", "Checkpoints", "API keys", "Settings"].map((item, i) => (
+                  <div
+                    key={item}
+                    className={`px-4 py-2 ${i === 0 ? "text-[var(--header-accent)]" : "text-[var(--header-text-dim)]"}`}
+                  >
+                    {item}
+                  </div>
+                ))}
+              </nav>
+              <div className="p-6">
+                <div className="flex items-center justify-between text-xs text-[var(--header-text-dim)]">
+                  <span>acme-corp / production</span>
+                  <span>amasuba-dev</span>
+                </div>
+                <div className="mt-6 grid grid-cols-3 gap-px bg-[var(--header-border)]">
+                  {[
+                    ["RUNNING", "38"],
+                    ["TODAY'S SPEND", "$214.60"],
+                    ["BREAKERS TRIPPED", "1"],
+                  ].map(([label, value]) => (
+                    <div key={label} style={{ background: "var(--header-bg)" }} className="p-4">
+                      <div className="text-[11px] text-[var(--header-text-dim)]">{label}</div>
+                      <div className="mt-1 font-display text-xl">{value}</div>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-6 border-t border-[var(--header-border)]">
+                  {[
+                    { id: "s-91f3", status: "ok", spend: "$3.80" },
+                    { id: "s-5c20", status: "tripped", spend: "$25.00" },
+                    { id: "s-2a71", status: "ok", spend: "$0.95" },
+                    { id: "s-b64d", status: "ok", spend: "$11.20" },
+                  ].map((row) => (
+                    <div
+                      key={row.id}
+                      className="flex items-center justify-between py-3 border-b border-[var(--header-border)] font-display text-sm"
+                    >
+                      <span>{row.id}</span>
+                      <span className="flex items-center gap-2 text-xs text-[var(--header-text-dim)]">
+                        <span
+                          className="h-1.5 w-1.5"
+                          style={{ background: row.status === "tripped" ? "var(--danger)" : "var(--success)" }}
+                        />
+                        {row.status === "tripped" ? "breaker tripped" : "running"}
+                        <span className="w-14 text-right">{row.spend}</span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <section className="max-w-5xl mx-auto px-6 sm:px-8 py-16">
           <h2 className="font-display text-lg text-[var(--text-faint)]">baseconsole.dev</h2>
           <div className="mt-6 divide-y divide-[var(--border)] border-t border-b border-[var(--border)]">

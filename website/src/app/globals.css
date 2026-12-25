@@ -1,93 +1,94 @@
 @import "tailwindcss";
 
 /*
- * BaseConsole shares its surface/text/spacing system with Foundry
- * Studio and regintel.qextec.com: IBM Carbon Design System colour
- * tokens (Gray 10 light / Gray 100 dark) are the default. The
- * original mint-on-charcoal brand is kept on as a third selectable
- * background ("Mint", data-bg="mint") rather than retired outright -
- * same accent and crosshatch texture the product first shipped with,
- * for whoever prefers it to the Carbon pair.
+ * BaseConsole's own identity, not a borrowed design system: a warm
+ * graphite control-room base (not Carbon's cool gray, not a tinted
+ * near-black) with one signal colour - amber, an instrument warning
+ * light, not a decorative accent - plus hairline rules and near-zero
+ * corner radius instead of cards and shadows. Foundry shares the same
+ * graphite structure with its own bronze/copper signal instead.
+ *
+ * Graphite dark ("g100") is the primary, default brand surface - a
+ * control panel is a dark thing by nature. Paper ("g10") is the light
+ * alternative for whoever prefers it; the original mint-on-charcoal
+ * brand stays on too as a third selectable background ("Mint"), kept
+ * for nostalgia rather than retired outright.
  *
  * data-bg on <html> picks the theme; set before first paint by an
  * inline script in layout.tsx, same mechanism as Foundry Studio.
  *
- * Type now matches Foundry Studio and regintel too: IBM Plex Serif
- * for headings/wordmark, IBM Plex Sans for prose, IBM Plex Mono for
- * anything naming a literal path/route or terminal output - one
- * shared type family across all three properties, not just one
- * shared colour palette.
+ * Type: Martian Mono for headings, the wordmark and anything numeric
+ * or route-like; Public Sans for prose and UI chrome. Two families,
+ * not three - IBM Plex is gone everywhere, not just the palette.
  *
  * The top bar (site header / app-shell header, plus the sidebar's
  * brand strip in the dashboard) is a fixed dark masthead regardless
- * of page theme - the same convention IBM's own UI Shell uses, via
- * the theme-invariant --header-* tokens below.
+ * of page theme, via the theme-invariant --header-* tokens below.
  */
 :root {
-  --bg: #f4f4f4;
-  --bg-elev: #ffffff;
-  --bg-elev-2: #e8e8e8;
-  --border: #e0e0e0;
-  --border-strong: #8d8d8d;
+  --bg: #17181A;
+  --bg-elev: #1F2123;
+  --bg-elev-2: #26282B;
+  --border: #34373A;
+  --border-strong: #4B4F53;
 
-  --text: #161616;
-  --text-dim: #525252;
-  --text-faint: #6f6f6f;
+  --text: #ECEAE4;
+  --text-dim: #A8A9A6;
+  --text-faint: #717375;
 
-  --accent: #0f62fe;
-  --accent-hover: #0050e6;
-  --accent-ink: #ffffff;
+  --accent: #E8A33D;
+  --accent-hover: #F4B65A;
+  --accent-ink: #17181A;
 
-  --success: #24a148;
-  --success-soft: #defbe6;
-  --danger: #da1e28;
-  --danger-soft: #fff1f1;
-  --warning: #f1c21b;
-  --warning-soft: #fcf4d6;
+  --success: #6FBF8B;
+  --success-soft: #1a2620;
+  --danger: #D9655A;
+  --danger-soft: #2a1a18;
+  --warning: #E8A33D;
+  --warning-soft: #2a2316;
 
-  /* Code/terminal chrome stays dark regardless of page theme - the
-     same convention IBM's and most developer-tool docs use, so a
-     snippet still reads as a terminal even on the light background. */
-  --terminal-bg: #161616;
-  --terminal-text: #f4f4f4;
-  --terminal-text-dim: #c6c6c6;
+  /* Code/terminal chrome stays dark regardless of page theme, so a
+     snippet still reads as a terminal even on the paper background. */
+  --terminal-bg: #17181A;
+  --terminal-text: #ECEAE4;
+  --terminal-text-dim: #A8A9A6;
 
   /* The top masthead (site header / app-shell header / sidebar brand
-     strip) stays dark regardless of page theme - IBM's own UI Shell
-     convention, and it's the same #161616 as the terminal/g100 dark
-     surface, just given its own name since it's a layout role, not a
-     code-block one. */
-  --header-bg: #161616;
-  --header-text: #f4f4f4;
-  --header-text-dim: #c6c6c6;
-  --header-border: #393939;
-  --header-accent: #4589ff;
+     strip) stays dark regardless of page theme - the same graphite as
+     the brand's own dark surface, given its own name since it's a
+     layout role, not a code-block one. */
+  --header-bg: #17181A;
+  --header-text: #ECEAE4;
+  --header-text-dim: #A8A9A6;
+  --header-border: #34373A;
+  --header-accent: #E8A33D;
 
   --background: var(--bg);
   --foreground: var(--text);
 }
 
-:root[data-bg="g100"] {
-  --bg: #161616;
-  --bg-elev: #262626;
-  --bg-elev-2: #333333;
-  --border: #393939;
-  --border-strong: #6f6f6f;
+/* Paper - the light alternative. Warm, not Carbon's cool gray10. */
+:root[data-bg="g10"] {
+  --bg: #F2F0EB;
+  --bg-elev: #FFFFFF;
+  --bg-elev-2: #E7E4DC;
+  --border: #D8D4C9;
+  --border-strong: #AFA996;
 
-  --text: #f4f4f4;
-  --text-dim: #c6c6c6;
-  --text-faint: #a8a8a8;
+  --text: #1C1B19;
+  --text-dim: #52504A;
+  --text-faint: #7A776E;
 
-  --accent: #4589ff;
-  --accent-hover: #78a9ff;
+  --accent: #A8650A;
+  --accent-hover: #8A5208;
   --accent-ink: #ffffff;
 
-  --success: #42be65;
-  --success-soft: #262626;
-  --danger: #da1e28;
-  --danger-soft: #262626;
-  --warning: #f1c21b;
-  --warning-soft: #262626;
+  --success: #2F7A4F;
+  --success-soft: #e3efe6;
+  --danger: #B3362B;
+  --danger-soft: #f6e6e4;
+  --warning: #A8650A;
+  --warning-soft: #f3e6d2;
 }
 
 /* Mint - the original BaseConsole brand (restored as a selectable
@@ -155,7 +156,20 @@ body {
 }
 
 h1, h2, h3, .font-display {
-  font-family: var(--font-display), serif;
+  font-family: var(--font-display), monospace;
+  letter-spacing: -0.01em;
+}
+
+/* Hairline rules and near-zero corners, everywhere, instead of cards
+   and shadows - the one structural change that should ripple through
+   every rounded-sm surface left over from the old system. */
+* {
+  border-radius: 0 !important;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 
 code, pre, .font-mono {
@@ -176,3 +190,48 @@ code, pre, .font-mono {
 [data-density="compact"] .app-shell-nav-item { padding-top: 4px; padding-bottom: 4px; }
 [data-density="compact"] .app-shell-header { padding-top: 8px; padding-bottom: 8px; }
 [data-density="compact"] .app-shell-main { padding-top: 16px; padding-bottom: 16px; }
+
+/* Browser-chrome framing: the same convention used in the product's
+   scrollytelling proof, now on the marketing site - a real desktop
+   view of the console, not an abstract illustration. Dark regardless
+   of page theme, like the masthead. */
+.browser-chrome {
+  border: 1px solid var(--header-border);
+  background: var(--header-bg);
+}
+.browser-chrome .chrome-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--header-border);
+}
+.browser-chrome .chrome-dots {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+.browser-chrome .chrome-dots i {
+  width: 9px;
+  height: 9px;
+  background: var(--header-text-dim);
+  opacity: 0.35;
+  display: block;
+}
+.browser-chrome .chrome-url {
+  flex: 1;
+  background: var(--header-bg);
+  border: 1px solid var(--header-border);
+  color: var(--header-text-dim);
+  font-family: var(--font-mono), monospace;
+  font-size: 12px;
+  padding: 4px 10px;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.browser-chrome .chrome-url b {
+  color: var(--header-text-faint, var(--header-text-dim));
+  font-weight: 400;
+}

@@ -1,25 +1,24 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Serif, IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
+import { Martian_Mono, Public_Sans } from "next/font/google";
 import { SessionProvider } from "next-auth/react";
 import "./globals.css";
 
-// Same three IBM Plex families as Foundry Studio and regintel.qextec.com:
-// Serif for headings/wordmark, Sans for prose, Mono for code and
-// anything naming a literal path/route - one shared type system
-// across all three properties.
-const displaySerif = IBM_Plex_Serif({
+// BaseConsole's own type system, not a borrowed one: Martian Mono for
+// headings, the wordmark, and anything numeric or route-like; Public
+// Sans for prose and UI chrome. Two families, not three.
+const displaySerif = Martian_Mono({
   variable: "--font-display",
   subsets: ["latin"],
   weight: ["500", "600"],
 });
 
-const bodySans = IBM_Plex_Sans({
+const bodySans = Public_Sans({
   variable: "--font-body",
   subsets: ["latin"],
   weight: ["400", "500", "600"],
 });
 
-const codeMono = IBM_Plex_Mono({
+const codeMono = Martian_Mono({
   variable: "--font-mono",
   subsets: ["latin"],
   weight: ["400", "500"],
