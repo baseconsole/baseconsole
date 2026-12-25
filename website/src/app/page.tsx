@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { WaitlistForm } from "@/components/waitlist-form";
 
 const SURFACES: { host: string; href: string; body: string; external?: boolean }[] = [
   {
@@ -84,14 +83,13 @@ export default function Home() {
                 time-travel checkpoints - the infrastructure every serious
                 agent deployment needs and nobody wants to build twice.
               </p>
-              {/*
-                Sign-in isn't wired up yet (no GitHub OAuth App exists - see
-                website/README.md), so a waitlist is the only honest primary
-                call to action right now. Swap this back to a "Get started"
-                button pointing at /login once sign-in actually works.
-              */}
               <div className="mt-8 flex flex-col items-start gap-4">
-                <WaitlistForm />
+                <Link
+                  href="/login"
+                  className="inline-flex items-center rounded-sm bg-[var(--accent)] px-5 py-2.5 text-sm font-medium text-[var(--accent-ink)] hover:bg-[var(--accent-hover)]"
+                >
+                  Get started
+                </Link>
                 <Link
                   href="/developers"
                   className="text-sm text-[var(--text-dim)] hover:text-[var(--text)] underline underline-offset-4"
