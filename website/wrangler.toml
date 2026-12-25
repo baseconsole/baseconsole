@@ -17,6 +17,10 @@ binding = "ASSETS"
 # without this Cloudflare serves it straight from the ASSETS binding,
 # bypassing the Worker (and therefore the middleware) entirely.
 run_worker_first = ["/"]
+# Required whenever run_worker_first is set: anything else would let a
+# request bypass the middleware via the static-asset path.
+html_handling = "none"
+not_found_handling = "none"
 
 [observability]
 enabled = true

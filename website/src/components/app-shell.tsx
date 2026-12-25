@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
+import { PreferencesPanel, PreferencesTrigger, usePrefs } from "./preferences-panel";
 
 // Same structural grammar as Foundry Studio's app shell (fixed sidebar,
 // breadcrumb-style top bar, disabled-until-ready nav items) - just in
@@ -31,12 +33,14 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const [prefsOpen, setPrefsOpen] = useState(false);
+  const { prefs, change } = usePrefs();
 
   return (
     <div className="flex min-h-full">
-      <aside className="w-[220px] shrink-0 border-r border-[#1F3A30] flex flex-col p-3">
+      <aside className="w-[220px] shrink-0 border-r border-[var(--border)] flex flex-col p-3">
         <Link href="/" className="font-display text-sm px-2 pt-1 pb-5 block">
-          base<span className="text-[#2EE6A6]">console</span>
+          base<span className="text-[var(--accent)]">console</span>
         </Link>
         <nav className="flex flex-col gap-px">
           {NAV.map((item) => {
@@ -45,10 +49,10 @@ export function AppShell({
               return (
                 <span
                   key={item.href}
-                  className="flex items-center justify-between px-2 py-1.5 text-sm text-[#3E5A4E] cursor-default"
+                  className="app-shell-nav-item flex items-center justify-between px-2 py-1.5 text-sm text-[var(--border-strong)] cursor-default"
                 >
                   {item.label}
-                  <span className="text-[10px] uppercase tracking-wide text-[#2A4F3F]">Soon</span>
+                  <span className="text-[10px] uppercase tracking-wide text-[var(--border)]">Soon</span>
                 </span>
               );
             }
@@ -56,12 +60,12 @@ export function AppShell({
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center gap-2.5 px-2 py-1.5 text-sm rounded-sm ${
-                  active ? "bg-[#121F19] text-[#F3FBF8] font-medium" : "text-[#9FE6C9] hover:bg-[#121F19] hover:text-[#F3FBF8]"
+                className={`app-shell-nav-item flex items-center gap-2.5 px-2 py-1.5 text-sm rounded-sm ${
+                  active ? "bg-[var(--bg-elev)] text-[var(--text)] font-medium" : "text-[var(--text-dim)] hover:bg-[var(--bg-elev)] hover:text-[var(--text)]"
                 }`}
               >
                 <span
-                  className={`h-1 w-1 rounded-full ${active ? "bg-[#2EE6A6]" : "bg-[#2A4F3F]"}`}
+                  className={`h-1 w-1 rounded-full ${active ? "bg-[var(--accent)]" : "bg-[var(--border)]"}`}
                   aria-hidden
                 />
                 {item.label}
@@ -69,26 +73,32 @@ export function AppShell({
             );
           })}
         </nav>
-        <div className="mt-auto pt-3 border-t border-[#1F3A30] px-2 text-xs text-[#6FA98C]">
-          <div className="truncate text-[#9FE6C9]">{email}</div>
+        <div className="mt-auto pt-3 border-t border-[var(--border)] px-2 text-xs text-[var(--text-faint)]">
+          <div className="mb-2">
+            <PreferencesTrigger onClick={() => setPrefsOpen(true)} />
+          </div>
+          <div className="truncate text-[var(--text-dim)]">{email}</div>
           <button
             type="button"
             onClick={() => signOut({ callbackUrl: "/" })}
-            className="mt-2 underline underline-offset-4 hover:text-[#F3FBF8]"
+            className="mt-2 underline underline-offset-4 hover:text-[var(--text)]"
           >
             Sign out
           </button>
         </div>
       </aside>
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="flex items-center justify-between px-8 py-4 border-b border-[#1F3A30]">
-          <span className="font-display text-sm text-[#F3FBF8]">{crumb}</span>
-          <span className="text-xs rounded-sm border border-[#1F3A30] px-2 py-1 text-[#9FE6C9]">
-            Plan: <span className="text-[#2EE6A6] font-medium">{plan}</span>
+        <header className="app-shell-header flex items-center justify-between px-8 py-4 border-b border-[var(--border)]">
+          <span className="font-display text-sm text-[var(--text)]">{crumb}</span>
+          <span className="text-xs rounded-sm border border-[var(--border)] px-2 py-1 text-[var(--text-dim)]">
+            Plan: <span className="text-[var(--accent)] font-medium">{plan}</span>
           </span>
         </header>
-        <main className="flex-1 px-8 py-10 max-w-3xl w-full">{children}</main>
+        <main className="app-shell-main flex-1 px-8 py-10 max-w-3xl w-full">{children}</main>
       </div>
+      {prefsOpen && (
+        <PreferencesPanel prefs={prefs} onChange={change} onClose={() => setPrefsOpen(false)} />
+      )}
     </div>
   );
 }

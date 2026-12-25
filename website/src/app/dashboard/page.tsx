@@ -20,9 +20,9 @@ export default async function DashboardPage() {
         Welcome, {session?.user.name ?? email}
       </h1>
 
-      <div className="mt-8 rounded-sm border border-[#1F3A30] bg-[#121F19] p-6">
+      <div className="mt-8 rounded-sm border border-[var(--border)] bg-[var(--bg-elev)] p-6">
         <h2 className="font-display text-sm">API access</h2>
-        <p className="mt-2 text-sm text-[#9FE6C9] leading-relaxed">
+        <p className="mt-2 text-sm text-[var(--text-dim)] leading-relaxed">
           Per-user API key issuance against the control-plane server is not
           wired up yet - this is the next real integration point once the
           plan/subscription data store decision is made (see the webhook
@@ -32,9 +32,9 @@ export default async function DashboardPage() {
       </div>
 
       {plan === "free" && (
-        <div className="mt-6 rounded-sm border border-[#2EE6A6] bg-[#121F19] p-6">
-          <h2 className="font-display text-sm text-[#2EE6A6]">Upgrade to Pro</h2>
-          <p className="mt-2 text-sm text-[#9FE6C9]">
+        <div className="mt-6 rounded-sm border border-[var(--accent)] bg-[var(--bg-elev)] p-6">
+          <h2 className="font-display text-sm text-[var(--accent)]">Upgrade to Pro</h2>
+          <p className="mt-2 text-sm text-[var(--text-dim)]">
             Higher sandbox limits, longer checkpoint retention, priority
             support.
           </p>

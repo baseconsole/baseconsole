@@ -22,15 +22,15 @@ export default function SolutionsPage() {
       <SiteHeader />
       <main className="flex-1 max-w-4xl mx-auto w-full px-8 py-16">
         <h1 className="text-3xl font-semibold text-center">Solutions</h1>
-        <p className="mt-3 text-center text-[#9FE6C9]">
+        <p className="mt-3 text-center text-[var(--text-dim)]">
           BaseConsole is early - this is who it&apos;s being built for, not a
           list of existing customers.
         </p>
         <div className="mt-12 space-y-8">
           {AUDIENCES.map((a) => (
-            <div key={a.name} className="rounded-sm border border-[#1F3A30] bg-[#121F19] p-8">
-              <h2 className="text-xl font-medium text-[#2EE6A6]">{a.name}</h2>
-              <p className="mt-3 text-[#9FE6C9]">{a.body}</p>
+            <div key={a.name} className="rounded-sm border border-[var(--border)] bg-[var(--bg-elev)] p-8">
+              <h2 className="text-xl font-medium text-[var(--accent)]">{a.name}</h2>
+              <p className="mt-3 text-[var(--text-dim)]">{a.body}</p>
             </div>
           ))}
         </div>

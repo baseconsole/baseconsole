@@ -79,7 +79,7 @@ export default function Home() {
                 <br />
                 autonomous AI agents
               </h1>
-              <p className="mt-6 text-base max-w-lg text-[#9FE6C9] leading-relaxed">
+              <p className="mt-6 text-base max-w-lg text-[var(--text-dim)] leading-relaxed">
                 Sandboxed execution, versioned memory, budget limits and
                 time-travel checkpoints - the infrastructure every serious
                 agent deployment needs and nobody wants to build twice.
@@ -94,30 +94,30 @@ export default function Home() {
                 <WaitlistForm />
                 <Link
                   href="/developers"
-                  className="text-sm text-[#9FE6C9] hover:text-[#F3FBF8] underline underline-offset-4"
+                  className="text-sm text-[var(--text-dim)] hover:text-[var(--text)] underline underline-offset-4"
                 >
                   Already building with it? Read the docs
                 </Link>
               </div>
             </div>
 
-            <div className="border border-[#1F3A30] bg-[#0A100D]">
-              <div className="px-4 py-2 border-b border-[#1F3A30] text-xs text-[#6FA98C] font-display">
+            <div className="border border-[var(--border)] bg-[var(--bg-elev-2)]">
+              <div className="px-4 py-2 border-b border-[var(--border)] text-xs text-[var(--text-faint)] font-display">
                 three surfaces, one account
               </div>
               <div>
                 {SURFACES.map((s, i) => {
                   const inner = (
                     <>
-                      <div className="font-display text-sm text-[#F3FBF8]">
+                      <div className="font-display text-sm text-[var(--text)]">
                         {s.host}
-                        <span className="text-[#6FA98C]">/</span>
+                        <span className="text-[var(--text-faint)]">/</span>
                       </div>
-                      <div className="mt-1 text-xs text-[#9FE6C9]">{s.body}</div>
+                      <div className="mt-1 text-xs text-[var(--text-dim)]">{s.body}</div>
                     </>
                   );
-                  const className = `block px-4 py-4 hover:bg-[#121F19] transition-colors ${
-                    i !== SURFACES.length - 1 ? "border-b border-[#1F3A30]" : ""
+                  const className = `block px-4 py-4 hover:bg-[var(--bg-elev)] transition-colors ${
+                    i !== SURFACES.length - 1 ? "border-b border-[var(--border)]" : ""
                   }`;
                   return s.external ? (
                     <a key={s.host} href={s.href} className={className}>
@@ -135,38 +135,38 @@ export default function Home() {
         </section>
 
         <section className="max-w-5xl mx-auto px-6 sm:px-8 py-16">
-          <h2 className="font-display text-lg text-[#6FA98C]">baseconsole.dev</h2>
-          <div className="mt-6 divide-y divide-[#1F3A30] border-t border-b border-[#1F3A30]">
+          <h2 className="font-display text-lg text-[var(--text-faint)]">baseconsole.dev</h2>
+          <div className="mt-6 divide-y divide-[var(--border)] border-t border-b border-[var(--border)]">
             {FEATURES.map((f) => (
               <div key={f.name} className="py-6 grid grid-cols-1 sm:grid-cols-[220px_1fr] gap-2 sm:gap-8">
-                <h3 className="font-display text-sm text-[#2EE6A6]">{f.name}</h3>
-                <p className="text-sm text-[#9FE6C9] leading-relaxed">{f.body}</p>
+                <h3 className="font-display text-sm text-[var(--accent)]">{f.name}</h3>
+                <p className="text-sm text-[var(--text-dim)] leading-relaxed">{f.body}</p>
               </div>
             ))}
           </div>
         </section>
 
-        <section className="bg-[#102019] py-16">
+        <section className="bg-[var(--bg-elev)] py-16">
           <div className="max-w-5xl mx-auto px-6 sm:px-8">
             <div className="flex items-baseline justify-between flex-wrap gap-2">
-              <h2 className="font-display text-lg text-[#6FA98C]">foundry.baseconsole.dev</h2>
+              <h2 className="font-display text-lg text-[var(--text-faint)]">foundry.baseconsole.dev</h2>
               <a
                 href="https://foundry.baseconsole.dev"
-                className="text-sm text-[#2EE6A6] hover:underline"
+                className="text-sm text-[var(--accent)] hover:underline"
               >
                 Open Foundry →
               </a>
             </div>
-            <p className="mt-3 max-w-xl text-sm text-[#9FE6C9] leading-relaxed">
+            <p className="mt-3 max-w-xl text-sm text-[var(--text-dim)] leading-relaxed">
               Evaluation, signing and promotion for a pipeline you&apos;re ready to
               trust with production traffic - four stages, each one an
               auditable checkpoint rather than a status flag.
             </p>
-            <div className="mt-8 divide-y divide-[#1F3A30] border-t border-b border-[#1F3A30]">
+            <div className="mt-8 divide-y divide-[var(--border)] border-t border-b border-[var(--border)]">
               {FOUNDRY_STAGES.map((s) => (
                 <div key={s.name} className="py-6 grid grid-cols-1 sm:grid-cols-[220px_1fr] gap-2 sm:gap-8">
-                  <h3 className="font-display text-sm text-[#2EE6A6]">{s.name}</h3>
-                  <p className="text-sm text-[#9FE6C9] leading-relaxed">{s.body}</p>
+                  <h3 className="font-display text-sm text-[var(--accent)]">{s.name}</h3>
+                  <p className="text-sm text-[var(--text-dim)] leading-relaxed">{s.body}</p>
                 </div>
               ))}
             </div>
@@ -174,40 +174,40 @@ export default function Home() {
         </section>
 
         <section className="max-w-5xl mx-auto px-6 sm:px-8 py-16">
-          <h2 className="font-display text-lg text-[#6FA98C]">connect your stack</h2>
-          <p className="mt-3 max-w-xl text-sm text-[#9FE6C9] leading-relaxed">
+          <h2 className="font-display text-lg text-[var(--text-faint)]">connect your stack</h2>
+          <p className="mt-3 max-w-xl text-sm text-[var(--text-dim)] leading-relaxed">
             Official SDKs so your agents talk to BaseConsole from whatever
             you&apos;re already writing them in.
           </p>
-          <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-px bg-[#1F3A30]">
+          <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-px bg-[var(--border)]">
             {SDKS.map((sdk) => (
-              <div key={sdk.name} className="bg-[#0A100D] p-6">
+              <div key={sdk.name} className="bg-[var(--bg-elev-2)] p-6">
                 <h3 className="font-display text-sm">{sdk.name}</h3>
-                <code className="mt-3 block text-xs bg-[#0D1512] text-[#9FE6C9] px-3 py-2 overflow-x-auto">
+                <code className="mt-3 block text-xs bg-[var(--terminal-bg)] text-[var(--terminal-text-dim)] px-3 py-2 overflow-x-auto">
                   {sdk.install}
                 </code>
               </div>
             ))}
           </div>
           <p className="mt-6">
-            <Link href="/developers" className="text-[#2EE6A6] hover:underline text-sm">
+            <Link href="/developers" className="text-[var(--accent)] hover:underline text-sm">
               See full quickstarts and the API reference →
             </Link>
           </p>
         </section>
 
         <section className="max-w-5xl mx-auto px-6 sm:px-8 py-16">
-          <h2 className="font-display text-lg text-[#6FA98C]">vs. rolling it yourself</h2>
+          <h2 className="font-display text-lg text-[var(--text-faint)]">vs. rolling it yourself</h2>
           <div className="mt-8 overflow-x-auto">
             <table className="w-full text-sm border-collapse">
               <thead>
-                <tr className="border-b border-[#1F3A30] text-left">
-                  <th className="py-3 font-normal text-[#6FA98C]"></th>
+                <tr className="border-b border-[var(--border)] text-left">
+                  <th className="py-3 font-normal text-[var(--text-faint)]"></th>
                   <th className="py-3 font-display font-normal">BaseConsole</th>
-                  <th className="py-3 font-normal text-[#6FA98C]">Hand-rolled</th>
+                  <th className="py-3 font-normal text-[var(--text-faint)]">Hand-rolled</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1F3A30]">
+              <tbody className="divide-y divide-[var(--border)]">
                 {[
                   ["Sandbox isolation", "Namespaced per exec, out of the box", "Your own container/VM plumbing"],
                   ["Memory", "Versioned, queryable history", "A database schema you design and maintain"],
@@ -215,9 +215,9 @@ export default function Home() {
                   ["Recovery", "Checkpoint and fork in one call", "Manual snapshotting, if it exists at all"],
                 ].map(([row, ours, theirs]) => (
                   <tr key={row}>
-                    <td className="py-3 text-[#9FE6C9]">{row}</td>
+                    <td className="py-3 text-[var(--text-dim)]">{row}</td>
                     <td className="py-3 font-medium">{ours}</td>
-                    <td className="py-3 text-[#6FA98C]">{theirs}</td>
+                    <td className="py-3 text-[var(--text-faint)]">{theirs}</td>
                   </tr>
                 ))}
               </tbody>

@@ -36,11 +36,11 @@ const COLUMNS: { title: string; links: { href: string; label: string; external?:
 
 export function SiteFooter() {
   return (
-    <footer className="bg-[#0D1512] text-[#9FE6C9]">
+    <footer className="bg-[var(--bg)] text-[var(--text-dim)]">
       <div className="max-w-6xl mx-auto w-full px-8 py-12 grid grid-cols-2 sm:grid-cols-3 gap-8">
         <div className="col-span-2 sm:col-span-1">
           <span className="font-semibold text-lg text-white">
-            Base<span className="text-[#2EE6A6]">Console</span>
+            Base<span className="text-[var(--accent)]">Console</span>
           </span>
           <p className="mt-3 text-sm">
             The control plane for autonomous AI agents.
@@ -69,7 +69,7 @@ export function SiteFooter() {
           </div>
         ))}
       </div>
-      <div className="border-t border-[#1F3A30] px-8 py-4 text-xs text-center">
+      <div className="border-t border-[var(--border)] px-8 py-4 text-xs text-center">
         BaseConsole
       </div>
     </footer>

@@ -26,15 +26,15 @@ export default function ProductsPage() {
       <SiteHeader />
       <main className="flex-1 max-w-4xl mx-auto w-full px-8 py-16">
         <h1 className="text-3xl font-semibold text-center">Product</h1>
-        <p className="mt-3 text-center text-[#9FE6C9]">
+        <p className="mt-3 text-center text-[var(--text-dim)]">
           One control-plane API for the infrastructure every serious AI agent
           deployment ends up needing.
         </p>
         <div className="mt-12 space-y-10">
           {SECTIONS.map((s) => (
-            <div key={s.name} className="rounded-sm border border-[#1F3A30] bg-[#121F19] p-8">
-              <h2 className="text-xl font-medium text-[#2EE6A6]">{s.name}</h2>
-              <p className="mt-3 text-[#9FE6C9]">{s.body}</p>
+            <div key={s.name} className="rounded-sm border border-[var(--border)] bg-[var(--bg-elev)] p-8">
+              <h2 className="text-xl font-medium text-[var(--accent)]">{s.name}</h2>
+              <p className="mt-3 text-[var(--text-dim)]">{s.body}</p>
             </div>
           ))}
         </div>
