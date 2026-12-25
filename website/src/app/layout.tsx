@@ -1,18 +1,28 @@
 import type { Metadata } from "next";
-import { JetBrains_Mono, Work_Sans } from "next/font/google";
+import { IBM_Plex_Serif, IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
 import { SessionProvider } from "next-auth/react";
 import "./globals.css";
 
-const displayMono = JetBrains_Mono({
+// Same three IBM Plex families as Foundry Studio and regintel.qextec.com:
+// Serif for headings/wordmark, Sans for prose, Mono for code and
+// anything naming a literal path/route - one shared type system
+// across all three properties.
+const displaySerif = IBM_Plex_Serif({
   variable: "--font-display",
   subsets: ["latin"],
-  weight: ["400", "500", "700"],
+  weight: ["500", "600"],
 });
 
-const bodySans = Work_Sans({
+const bodySans = IBM_Plex_Sans({
   variable: "--font-body",
   subsets: ["latin"],
   weight: ["400", "500", "600"],
+});
+
+const codeMono = IBM_Plex_Mono({
+  variable: "--font-mono",
+  subsets: ["latin"],
+  weight: ["400", "500"],
 });
 
 export const metadata: Metadata = {
@@ -26,7 +36,7 @@ try {
   var p = JSON.parse(localStorage.getItem("bc.prefs") || "{}");
   document.documentElement.dataset.bg = p.bg || "g10";
   document.documentElement.dataset.density = p.density || "comfortable";
-  if (p.fz) document.documentElement.dataset.fz = p.fz;
+  document.documentElement.dataset.fz = p.fz || "113";
 } catch (e) {}
 `;
 
@@ -34,7 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${displayMono.variable} ${bodySans.variable} h-full antialiased`}
+      className={`${displaySerif.variable} ${bodySans.variable} ${codeMono.variable} h-full antialiased`}
     >
       <head>
         {/* Sets the background theme before first paint, same mechanism

@@ -7,23 +7,23 @@ export type Fz = "100" | "113" | "125" | "138";
 export type Density = "comfortable" | "compact";
 export type Prefs = { bg: Bg; fz: Fz; density: Density };
 
-export const DEFAULT_PREFS: Prefs = { bg: "g10", fz: "100", density: "comfortable" };
+export const DEFAULT_PREFS: Prefs = { bg: "g10", fz: "113", density: "comfortable" };
 
 const PROFILES: { name: string; hint: string; prefs: Prefs }[] = [
   {
     name: "Visitor",
     hint: "The default look for browsing the site and docs",
-    prefs: { bg: "g10", fz: "100", density: "comfortable" },
+    prefs: { bg: "g10", fz: "113", density: "comfortable" },
   },
   {
     name: "Builder",
     hint: "Tighter rows in the dashboard while you're heads-down",
-    prefs: { bg: "g10", fz: "100", density: "compact" },
+    prefs: { bg: "g10", fz: "113", density: "compact" },
   },
   {
     name: "Low-light",
     hint: "Dark background, same otherwise",
-    prefs: { bg: "g100", fz: "100", density: "comfortable" },
+    prefs: { bg: "g100", fz: "113", density: "comfortable" },
   },
 ];
 
@@ -61,14 +61,28 @@ function DisplayIcon() {
   );
 }
 
-export function PreferencesTrigger({ onClick }: { onClick: () => void }) {
+export function PreferencesTrigger({
+  onClick,
+  dark,
+}: {
+  onClick: () => void;
+  // Set when this trigger sits on the fixed-dark masthead (site header,
+  // app-shell header) rather than on the themed page/panel background -
+  // --border/--text-dim are theme-driven and would barely show up
+  // against a black bar when the page itself is in its light theme.
+  dark?: boolean;
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="flex items-center gap-1.5 rounded-sm border border-[var(--border)] px-2.5 py-1.5 text-xs text-[var(--text-dim)] hover:text-[var(--text)] hover:border-[var(--border-strong)]"
+      className={
+        dark
+          ? "flex items-center gap-1.5 rounded-sm border border-[var(--header-border)] px-2.5 py-1.5 text-xs text-[var(--header-text-dim)] hover:text-[var(--header-text)]"
+          : "flex items-center gap-1.5 rounded-sm border border-[var(--border)] px-2.5 py-1.5 text-xs text-[var(--text-dim)] hover:text-[var(--text)] hover:border-[var(--border-strong)]"
+      }
     >
-      <span className="text-[var(--accent)]">
+      <span className={dark ? "text-[var(--header-accent)]" : "text-[var(--accent)]"}>
         <DisplayIcon />
       </span>
       Display

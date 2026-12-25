@@ -23,35 +23,35 @@ export function SiteHeader() {
   const { prefs, change } = usePrefs();
 
   return (
-    <header className="bg-[var(--bg)] text-[var(--text)]">
+    <header className="bg-[var(--header-bg)] text-[var(--header-text)]">
       <div className="flex items-center justify-between px-6 sm:px-8 py-4 max-w-6xl mx-auto w-full">
         <Link
           href="/"
-          className="font-display text-base tracking-tight"
+          className="font-display text-base tracking-tight text-[var(--header-text)]"
           onClick={() => setOpen(false)}
         >
-          base<span className="text-[var(--accent)]">console</span>
+          base<span className="text-[var(--header-accent)]">console</span>
         </Link>
 
         <nav className="hidden md:flex items-center gap-6 text-sm">
           {NAV.map((item) => (
-            <Link key={item.href} href={item.href} className="text-[var(--text-dim)] hover:text-white">
+            <Link key={item.href} href={item.href} className="text-[var(--header-text-dim)] hover:text-[var(--header-text)]">
               {item.label}
             </Link>
           ))}
           <a
             href="https://foundry.baseconsole.dev"
-            className="text-[var(--text-dim)] hover:text-white"
+            className="text-[var(--header-text-dim)] hover:text-[var(--header-text)]"
           >
             Foundry
           </a>
           <a
             href="https://github.com/baseconsole/baseconsole"
-            className="text-[var(--text-dim)] hover:text-white"
+            className="text-[var(--header-text-dim)] hover:text-[var(--header-text)]"
           >
             GitHub
           </a>
-          <PreferencesTrigger onClick={() => setPrefsOpen(true)} />
+          <PreferencesTrigger onClick={() => setPrefsOpen(true)} dark />
           <Link
             href="/login"
             className="rounded-sm bg-[var(--accent)] px-4 py-2 font-medium text-[var(--accent-ink)] hover:bg-[var(--accent-hover)]"
@@ -66,7 +66,7 @@ export function SiteHeader() {
           aria-expanded={open}
           aria-controls="mobile-nav"
           aria-label={open ? "Close menu" : "Open menu"}
-          className="md:hidden inline-flex h-9 w-9 items-center justify-center rounded-sm border border-[var(--border)] text-[var(--text-dim)]"
+          className="md:hidden inline-flex h-9 w-9 items-center justify-center rounded-sm border border-[var(--header-border)] text-[var(--header-text-dim)]"
         >
           {open ? (
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
@@ -83,13 +83,13 @@ export function SiteHeader() {
       {open && (
         <nav
           id="mobile-nav"
-          className="md:hidden border-t border-[var(--border)] px-6 sm:px-8 py-4 flex flex-col gap-4 text-sm"
+          className="md:hidden border-t border-[var(--header-border)] px-6 sm:px-8 py-4 flex flex-col gap-4 text-sm"
         >
           {NAV.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className="text-[var(--text-dim)] hover:text-white"
+              className="text-[var(--header-text-dim)] hover:text-[var(--header-text)]"
               onClick={() => setOpen(false)}
             >
               {item.label}
@@ -97,13 +97,13 @@ export function SiteHeader() {
           ))}
           <a
             href="https://foundry.baseconsole.dev"
-            className="text-[var(--text-dim)] hover:text-white"
+            className="text-[var(--header-text-dim)] hover:text-[var(--header-text)]"
           >
             Foundry
           </a>
           <a
             href="https://github.com/baseconsole/baseconsole"
-            className="text-[var(--text-dim)] hover:text-white"
+            className="text-[var(--header-text-dim)] hover:text-[var(--header-text)]"
           >
             GitHub
           </a>

@@ -11,9 +11,16 @@
  * data-bg on <html> picks the theme; set before first paint by an
  * inline script in layout.tsx, same mechanism as Foundry Studio.
  *
- * Type is unchanged: JetBrains Mono for headings and anything naming
- * a literal path/route, Work Sans for prose - that pairing was never
- * the thing under review, only the colour palette was.
+ * Type now matches Foundry Studio and regintel too: IBM Plex Serif
+ * for headings/wordmark, IBM Plex Sans for prose, IBM Plex Mono for
+ * anything naming a literal path/route or terminal output - one
+ * shared type family across all three properties, not just one
+ * shared colour palette.
+ *
+ * The top bar (site header / app-shell header, plus the sidebar's
+ * brand strip in the dashboard) is a fixed dark masthead regardless
+ * of page theme - the same convention IBM's own UI Shell uses, via
+ * the theme-invariant --header-* tokens below.
  */
 :root {
   --bg: #f4f4f4;
@@ -43,6 +50,17 @@
   --terminal-bg: #161616;
   --terminal-text: #f4f4f4;
   --terminal-text-dim: #c6c6c6;
+
+  /* The top masthead (site header / app-shell header / sidebar brand
+     strip) stays dark regardless of page theme - IBM's own UI Shell
+     convention, and it's the same #161616 as the terminal/g100 dark
+     surface, just given its own name since it's a layout role, not a
+     code-block one. */
+  --header-bg: #161616;
+  --header-text: #f4f4f4;
+  --header-text-dim: #c6c6c6;
+  --header-border: #393939;
+  --header-accent: #4589ff;
 
   --background: var(--bg);
   --foreground: var(--text);
@@ -76,6 +94,7 @@
   --color-foreground: var(--foreground);
   --font-display: var(--font-display);
   --font-body: var(--font-body);
+  --font-mono: var(--font-mono);
 }
 
 body {
@@ -85,14 +104,18 @@ body {
 }
 
 h1, h2, h3, .font-display {
-  font-family: var(--font-display), monospace;
+  font-family: var(--font-display), serif;
+}
+
+code, pre, .font-mono {
+  font-family: var(--font-mono), monospace;
 }
 
 /* Text size: Tailwind's own type scale is rem-based by default, so
    scaling the root font-size scales every text-sm/text-xs/etc utility
    class with it - no per-component edits needed. */
-:root { font-size: 16px; }
-:root[data-fz="113"] { font-size: 18px; }
+:root { font-size: 18px; }
+:root[data-fz="100"] { font-size: 16px; }
 :root[data-fz="125"] { font-size: 20px; }
 :root[data-fz="138"] { font-size: 22px; }
 

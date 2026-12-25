@@ -38,11 +38,14 @@ export function AppShell({
 
   return (
     <div className="flex min-h-full">
-      <aside className="w-[220px] shrink-0 border-r border-[var(--border)] flex flex-col p-3">
-        <Link href="/" className="font-display text-sm px-2 pt-1 pb-5 block">
-          base<span className="text-[var(--accent)]">console</span>
+      <aside className="w-[220px] shrink-0 border-r border-[var(--border)] flex flex-col">
+        <Link
+          href="/"
+          className="font-display text-sm px-5 bg-[var(--header-bg)] text-[var(--header-text)] flex items-center h-12 shrink-0"
+        >
+          base<span className="text-[var(--header-accent)]">console</span>
         </Link>
-        <nav className="flex flex-col gap-px">
+        <nav className="flex flex-col gap-px p-3">
           {NAV.map((item) => {
             const active = pathname === item.href;
             if (!item.enabled) {
@@ -73,7 +76,7 @@ export function AppShell({
             );
           })}
         </nav>
-        <div className="mt-auto pt-3 border-t border-[var(--border)] px-2 text-xs text-[var(--text-faint)]">
+        <div className="mt-auto pt-3 border-t border-[var(--border)] px-3 pb-3 text-xs text-[var(--text-faint)]">
           <div className="mb-2">
             <PreferencesTrigger onClick={() => setPrefsOpen(true)} />
           </div>
@@ -88,10 +91,10 @@ export function AppShell({
         </div>
       </aside>
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="app-shell-header flex items-center justify-between px-8 py-4 border-b border-[var(--border)]">
-          <span className="font-display text-sm text-[var(--text)]">{crumb}</span>
-          <span className="text-xs rounded-sm border border-[var(--border)] px-2 py-1 text-[var(--text-dim)]">
-            Plan: <span className="text-[var(--accent)] font-medium">{plan}</span>
+        <header className="app-shell-header h-12 shrink-0 flex items-center justify-between px-8 bg-[var(--header-bg)] text-[var(--header-text)]">
+          <span className="font-display text-sm text-[var(--header-text)]">{crumb}</span>
+          <span className="text-xs rounded-sm border border-[var(--header-border)] px-2 py-1 text-[var(--header-text-dim)]">
+            Plan: <span className="text-[var(--header-accent)] font-medium">{plan}</span>
           </span>
         </header>
         <main className="app-shell-main flex-1 px-8 py-10 max-w-3xl w-full">{children}</main>
