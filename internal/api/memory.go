@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strconv"
 
@@ -29,7 +30,11 @@ func (s *Server) handleMemorySet(w http.ResponseWriter, r *http.Request) {
 	}
 	entry, err := s.mem.Set(r.PathValue("namespace"), r.PathValue("key"), req.Value)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, err)
+		status := http.StatusInternalServerError
+		if errors.Is(err, memory.ErrInvalidNamespace) {
+			status = http.StatusBadRequest
+		}
+		writeError(w, status, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, entry)

@@ -135,6 +135,12 @@ func (d *BwrapDriver) Exec(ctx context.Context, sandboxID string, req ExecReques
 		"--setenv", "PATH", "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
 		"--setenv", "HOME", "/work",
 	}
+	// Start from an empty environment. Without this the sandboxed command
+	// inherits the server's own environment, including BASECONSOLE_API_KEY
+	// and any other secret on the host. Only PATH, HOME and the request's
+	// own Env are set below.
+	args = append(args, "--clearenv")
+
 	// Minimal read-only base system bound from the host. A real image
 	// registry (pulling a prepared rootfs per Spec.Image) is future
 	// work; V1 always uses the host's own /usr, /bin, /lib as the
@@ -166,6 +172,10 @@ func (d *BwrapDriver) Exec(ctx context.Context, sandboxID string, req ExecReques
 	args = append(args, req.Cmd...)
 
 	cmd := exec.CommandContext(execCtx, "bwrap", args...)
+	// --clearenv is not enough on its own: bwrap stays alive as PID 1
+	// inside the sandbox, so /proc/1/environ would still expose whatever
+	// environment bwrap itself was started with. Start it with none.
+	cmd.Env = []string{}
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr

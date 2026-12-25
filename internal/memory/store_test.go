@@ -136,3 +136,15 @@ func TestListKeys(t *testing.T) {
 		t.Fatalf("expected 2 keys, got %d: %v", len(keys), keys)
 	}
 }
+
+func TestSetRejectsPathTraversal(t *testing.T) {
+	s, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	for _, ns := range []string{"", ".", "..", "../x", "a/b", `a\b`} {
+		if _, err := s.Set(ns, "k", val(t, 1)); err != ErrInvalidNamespace {
+			t.Fatalf("namespace %q: expected ErrInvalidNamespace, got %v", ns, err)
+		}
+	}
+}

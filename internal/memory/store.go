@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 )
@@ -127,9 +128,24 @@ func (s *Store) appendToLog(namespace string, e Entry) error {
 	return f.Sync()
 }
 
+// ErrInvalidNamespace is returned for a namespace that cannot safely be
+// used as a file name.
+var ErrInvalidNamespace = fmt.Errorf("memory: invalid namespace")
+
+// validNamespace rejects anything that could make logPath leave the
+// store's root. The HTTP router unescapes %2F inside a path segment, so
+// a namespace can contain slashes unless they are refused here.
+func validNamespace(ns string) bool {
+	return ns != "" && ns != "." && ns != ".." && !strings.ContainsAny(ns, "/\\\x00")
+}
+
 // Set appends a new version of key and returns it. The previous
 // version, if any, is left exactly as it was: this never overwrites.
 func (s *Store) Set(namespace, key string, value json.RawMessage) (Entry, error) {
+	if !validNamespace(namespace) {
+		return Entry{}, ErrInvalidNamespace
+	}
+
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
