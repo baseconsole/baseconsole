@@ -36,11 +36,11 @@ const COLUMNS: { title: string; links: { href: string; label: string; external?:
 
 export function SiteFooter() {
   return (
-    <footer className="bg-[var(--bg)] text-[var(--text-dim)]">
+    <footer className="bg-[var(--header-bg)] text-[var(--header-text-dim)]">
       <div className="max-w-6xl mx-auto w-full px-8 py-12 grid grid-cols-2 sm:grid-cols-3 gap-8">
         <div className="col-span-2 sm:col-span-1">
-          <span className="font-semibold text-lg text-white">
-            Base<span className="text-[var(--accent)]">Console</span>
+          <span className="font-display font-semibold text-lg text-[var(--header-text)]">
+            Base<span className="text-[var(--header-accent)]">Console</span>
           </span>
           <p className="mt-3 text-sm">
             The control plane for autonomous AI agents.
@@ -48,18 +48,18 @@ export function SiteFooter() {
         </div>
         {COLUMNS.map((col) => (
           <div key={col.title}>
-            <h3 className="text-sm font-medium text-white">{col.title}</h3>
+            <h3 className="font-display text-sm font-medium text-[var(--header-text)]">{col.title}</h3>
             <ul className="mt-3 space-y-2 text-sm">
               {col.links.map((link) =>
                 link.external ? (
                   <li key={link.href}>
-                    <a href={link.href} className="hover:text-white">
+                    <a href={link.href} className="hover:text-[var(--header-text)]">
                       {link.label}
                     </a>
                   </li>
                 ) : (
                   <li key={link.href}>
-                    <Link href={link.href} className="hover:text-white">
+                    <Link href={link.href} className="hover:text-[var(--header-text)]">
                       {link.label}
                     </Link>
                   </li>
@@ -69,7 +69,7 @@ export function SiteFooter() {
           </div>
         ))}
       </div>
-      <div className="border-t border-[var(--border)] px-8 py-4 text-xs text-center">
+      <div className="border-t border-[var(--header-border)] px-8 py-4 text-xs text-center">
         BaseConsole
       </div>
     </footer>
