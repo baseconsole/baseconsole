@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-export type Bg = "g10" | "g100";
+export type Bg = "g10" | "g100" | "mint";
 export type Fz = "100" | "113" | "125" | "138";
 export type Density = "comfortable" | "compact";
 export type Prefs = { bg: Bg; fz: Fz; density: Density };
@@ -24,6 +24,11 @@ const PROFILES: { name: string; hint: string; prefs: Prefs }[] = [
     name: "Low-light",
     hint: "Dark background, same otherwise",
     prefs: { bg: "g100", fz: "113", density: "comfortable" },
+  },
+  {
+    name: "Mint",
+    hint: "The original mint-on-charcoal look, with its crosshatch texture",
+    prefs: { bg: "mint", fz: "113", density: "comfortable" },
   },
 ];
 
@@ -52,11 +57,16 @@ export function usePrefs() {
   return { prefs, change };
 }
 
+// A cookie, not a half-moon: the same "pick your theme" symbol as
+// regintel's own display-preferences trigger.
 function DisplayIcon() {
   return (
     <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
       <circle cx="8" cy="8" r="6.2" stroke="currentColor" strokeWidth="1.3" />
-      <path d="M8 1.8a6.2 6.2 0 010 12.4z" fill="currentColor" />
+      <circle cx="6.1" cy="5.9" r="0.9" fill="currentColor" />
+      <circle cx="10.1" cy="6.3" r="0.7" fill="currentColor" />
+      <circle cx="8.2" cy="9.6" r="0.9" fill="currentColor" />
+      <circle cx="10.5" cy="9.9" r="0.6" fill="currentColor" />
     </svg>
   );
 }
@@ -144,6 +154,7 @@ export function PreferencesPanel({
           {([
             ["g10", "Light"],
             ["g100", "Dark"],
+            ["mint", "Mint"],
           ] as [Bg, string][]).map(([value, label]) => (
             <button
               key={value}

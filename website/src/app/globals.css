@@ -1,12 +1,13 @@
 @import "tailwindcss";
 
 /*
- * BaseConsole now shares its surface/text/spacing system with Foundry
+ * BaseConsole shares its surface/text/spacing system with Foundry
  * Studio and regintel.qextec.com: IBM Carbon Design System colour
- * tokens (Gray 10 light / Gray 100 dark), default to light. The mint
- * accent is retired in favour of Carbon's own interactive blue, so
- * the whole product family reads as one visual system rather than
- * three differently-branded tools that happen to share a domain.
+ * tokens (Gray 10 light / Gray 100 dark) are the default. The
+ * original mint-on-charcoal brand is kept on as a third selectable
+ * background ("Mint", data-bg="mint") rather than retired outright -
+ * same accent and crosshatch texture the product first shipped with,
+ * for whoever prefers it to the Carbon pair.
  *
  * data-bg on <html> picks the theme; set before first paint by an
  * inline script in layout.tsx, same mechanism as Foundry Studio.
@@ -89,6 +90,32 @@
   --warning-soft: #262626;
 }
 
+/* Mint - the original BaseConsole brand (restored as a selectable
+   option, not the default): mint-on-charcoal, the same tokens and
+   crosshatch body texture the product first shipped with. */
+:root[data-bg="mint"] {
+  --bg: #0D1512;
+  --bg-elev: #121F19;
+  --bg-elev-2: #102019;
+  --border: #1F3A30;
+  --border-strong: #2A4F3F;
+
+  --text: #F3FBF8;
+  --text-dim: #9FE6C9;
+  --text-faint: #6FA98C;
+
+  --accent: #2EE6A6;
+  --accent-hover: #67F0C0;
+  --accent-ink: #0D1512;
+
+  --success: #2EE6A6;
+  --success-soft: #16261f;
+  --danger: #FF8389;
+  --danger-soft: #2a1619;
+  --warning: #E8B339;
+  --warning-soft: #2a2316;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -101,6 +128,30 @@ body {
   background-color: var(--background);
   color: var(--foreground);
   font-family: var(--font-body), sans-serif;
+}
+
+/* A flat dark field still benefits from a little texture rather than
+   a dead-flat fill - the same faint woven crosshatch the Mint theme
+   originally shipped with, easier on the eyes over a long session.
+   Scoped to Mint specifically: it was tuned for that exact dark
+   background and wouldn't read the same against Carbon's g10/g100. */
+:root[data-bg="mint"] body {
+  background-image:
+    repeating-linear-gradient(
+      45deg,
+      rgba(243, 251, 248, 0.03) 0px,
+      rgba(243, 251, 248, 0.03) 1px,
+      transparent 1px,
+      transparent 15px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(243, 251, 248, 0.03) 0px,
+      rgba(243, 251, 248, 0.03) 1px,
+      transparent 1px,
+      transparent 15px
+    );
+  background-attachment: fixed;
 }
 
 h1, h2, h3, .font-display {
