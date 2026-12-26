@@ -1,0 +1,59 @@
+# BaseConsole
+
+> Open-source (Apache-2.0), self-hosted control plane for AI agents: sandboxed code execution, versioned agent memory, per-sandbox budget limits, and checkpoint/fork. Server in Go; SDKs for Python, Go and TypeScript.
+
+Current status (26 December 2026): self-host only. There is no hosted cloud and nothing is on sale. SDKs install from GitHub, not yet from PyPI or npm.
+
+Good fit: developers who want to run their own agents' code on their own Linux machine, with memory, spend limits and fork in one API, without root or KVM.
+Not a fit: running hostile code from strangers (namespace isolation shares the host kernel), or teams that need a hosted service today.
+
+## Quickstart
+
+    sudo apt-get install bubblewrap
+    git clone https://github.com/baseconsole/baseconsole.git
+    cd baseconsole
+    go build -o baseconsole-server ./cmd/server
+    BASECONSOLE_ADDR=127.0.0.1:8080 ./baseconsole-server
+
+Python:
+
+    pip install "git+https://github.com/baseconsole/baseconsole.git"
+
+    from baseconsole import BaseConsole
+    bc = BaseConsole("http://127.0.0.1:8080")
+    sb = bc.create_sandbox()
+    print(sb.exec(["echo", "hello"]).stdout)
+    sb.destroy()
+
+## Pages
+
+- [Quickstart](https://baseconsole.dev/developers): install and first sandbox in Python, Go, TypeScript
+- [Product](https://baseconsole.dev/products): what each part does
+- [BaseConsole vs E2B](https://baseconsole.dev/compare): when to pick which
+- [Questions](https://baseconsole.dev/faq): cost, hosting, isolation, install
+- [OpenAPI spec](https://github.com/baseconsole/baseconsole/blob/main/docs/openapi.yaml): every route
+- [Source](https://github.com/baseconsole/baseconsole)
+
+## Questions
+
+### What is BaseConsole?
+BaseConsole is an open-source control plane for AI agents. It runs commands in isolated sandboxes, keeps versioned agent memory, enforces a spend ceiling per sandbox, and can checkpoint a sandbox and fork it. It is written in Go, with SDKs for Python, Go and TypeScript.
+
+### Is there a hosted version?
+Not yet. Today you run the server yourself on Linux. A hosted cloud is in development and you can join the waitlist on the pricing page.
+
+### What does it cost?
+The software is free under the Apache-2.0 licence; you pay for the servers you run it on. Hosted prices have not been published.
+
+### How do I install it?
+Clone the GitHub repository and build the server with Go. Install the Python SDK with pip from the GitHub URL, the Go SDK with go get, and build the TypeScript SDK from the repository. The SDKs are not yet published to PyPI or npm; the 0.0.1 package on PyPI is a placeholder.
+
+### How strong is the isolation?
+The default driver uses bubblewrap to give each command its own Linux namespaces, with no network unless requested. It shares the host kernel, so it is weaker than a microVM. Do not use it to run hostile code from strangers on a machine that holds anything sensitive.
+
+### Does the budget breaker measure what my LLM calls cost?
+No. Your agent or harness reports spend after each costly call, and BaseConsole enforces the ceiling against that ledger by refusing further commands once it is reached.
+
+### How does it compare with E2B?
+E2B offers hosted sandboxes on Firecracker microVMs, with an open-source runtime you can also self-host on hosts with KVM. BaseConsole is self-hosted only, uses namespace isolation that runs without root or KVM, and builds versioned memory, spend limits and fork into one API.
+

@@ -2,6 +2,8 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 
+export const metadata = { alternates: { canonical: "/" } };
+
 const SURFACES: { host: string; href: string; body: string; external?: boolean }[] = [
   {
     host: "baseconsole.dev",
@@ -11,7 +13,7 @@ const SURFACES: { host: string; href: string; body: string; external?: boolean }
   {
     host: "app.baseconsole.dev",
     href: "/login",
-    body: "the console - sign in, manage sandboxes, billing",
+    body: "the hosted console - sign-in works, hosted features are in development",
   },
   {
     host: "foundry.baseconsole.dev",
@@ -24,7 +26,7 @@ const SURFACES: { host: string; href: string; body: string; external?: boolean }
 const FEATURES = [
   {
     name: "Real isolation",
-    body: "Every exec runs inside its own Linux user, mount, pid, uts and ipc namespace via bubblewrap. No shared filesystem, no shared process table, no network unless a sandbox explicitly asks for it.",
+    body: "Every exec runs inside its own Linux user, mount, pid, uts and ipc namespace via bubblewrap. It sees a read-only base system and its own private work directory, with no network unless the sandbox asks for it.",
   },
   {
     name: "Versioned memory",
@@ -60,9 +62,9 @@ const FOUNDRY_STAGES = [
 ];
 
 const SDKS = [
-  { name: "Python", install: "pip install baseconsole" },
-  { name: "Go", install: "go get github.com/baseconsole/baseconsole-go" },
-  { name: "TypeScript", install: "npm install @baseconsole/sdk" },
+  { name: "Python", install: 'pip install "git+https://github.com/baseconsole/baseconsole.git"' },
+  { name: "Go", install: "go get github.com/baseconsole/baseconsole/sdk/go" },
+  { name: "TypeScript", install: "build from sdk/typescript in the repo" },
 ];
 
 export default function Home() {
@@ -85,16 +87,16 @@ export default function Home() {
               </p>
               <div className="mt-8 flex flex-col items-start gap-4">
                 <Link
-                  href="/login"
+                  href="/developers"
                   className="inline-flex items-center rounded-sm bg-[var(--accent)] px-5 py-2.5 text-sm font-medium text-[var(--accent-ink)] hover:bg-[var(--accent-hover)]"
                 >
                   Get started
                 </Link>
                 <Link
-                  href="/developers"
+                  href="/compare"
                   className="text-sm text-[var(--text-dim)] hover:text-[var(--text)] underline underline-offset-4"
                 >
-                  Already building with it? Read the docs
+                  Open source and self-hosted. See how it compares with E2B
                 </Link>
               </div>
             </div>
@@ -196,6 +198,9 @@ export default function Home() {
               </div>
             </div>
           </div>
+          <p className="mt-3 text-xs text-[var(--text-faint)]">
+            Design preview of the hosted console, with sample data. It is not live yet.
+          </p>
         </section>
 
         <section className="max-w-5xl mx-auto px-6 sm:px-8 py-16">

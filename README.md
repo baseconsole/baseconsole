@@ -1,6 +1,25 @@
 # baseconsole
 
-Infrastructure for the next generation of autonomous AI agents.
+An open-source, self-hosted control plane for AI agents: sandboxed code
+execution, versioned memory, budget limits and checkpoint/fork.
+
+[Website](https://baseconsole.dev) · [Quickstart](https://baseconsole.dev/developers) · [vs E2B](https://baseconsole.dev/compare) · [Questions](https://baseconsole.dev/faq)
+
+## Quickstart
+
+```bash
+sudo apt-get install bubblewrap
+git clone https://github.com/baseconsole/baseconsole.git && cd baseconsole
+go build -o baseconsole-server ./cmd/server
+BASECONSOLE_ADDR=127.0.0.1:8080 ./baseconsole-server
+```
+
+In another terminal (the SDK is not on PyPI yet, so install from GitHub):
+
+```bash
+pip install "git+https://github.com/baseconsole/baseconsole.git"
+python -c 'from baseconsole import BaseConsole; sb = BaseConsole().create_sandbox(); print(sb.exec(["echo","hello"]).stdout); sb.destroy()'
+```
 
 BaseConsole is a control plane for running AI agent workloads with real
 isolation, versioned memory and enforceable spend limits. This repo is a
@@ -42,7 +61,7 @@ monorepo: the Go control-plane server, SDKs and the dashboard all live here.
 
 ```
 go build -o baseconsole-server ./cmd/server
-BASECONSOLE_ADDR=:8080 BASECONSOLE_STATE_DIR=/tmp/baseconsole-sandboxes ./baseconsole-server
+BASECONSOLE_ADDR=127.0.0.1:8080 BASECONSOLE_STATE_DIR=/tmp/baseconsole-sandboxes ./baseconsole-server
 ```
 
 `BASECONSOLE_DRIVER` picks the sandbox backend: `bwrap` (the default,

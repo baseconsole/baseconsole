@@ -13,7 +13,9 @@ const COLUMNS: { title: string; links: { href: string; label: string; external?:
   {
     title: "Resources",
     links: [
-      { href: "/developers", label: "Developers" },
+      { href: "/developers", label: "Quickstart" },
+      { href: "/compare", label: "BaseConsole vs E2B" },
+      { href: "/faq", label: "Questions" },
       {
         href: "https://github.com/baseconsole/baseconsole/blob/main/docs/openapi.yaml",
         label: "API reference",

@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "description": "TypeScript SDK for BaseConsole, the control plane for autonomous AI agents.",
   "license": "Apache-2.0",
+  "homepage": "https://baseconsole.dev",
+  "keywords": ["ai-agents", "sandbox", "code-execution", "agent-memory", "llm"],
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

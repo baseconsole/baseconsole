@@ -10,6 +10,12 @@ requires-python = ">=3.9"
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
+keywords = ["ai-agents", "sandbox", "code-execution", "agent-memory", "llm", "bubblewrap"]
+
+[project.urls]
+Homepage = "https://baseconsole.dev"
+Documentation = "https://baseconsole.dev/developers"
+Repository = "https://github.com/baseconsole/baseconsole"
 
 [tool.setuptools.packages.find]
 where = ["src"]

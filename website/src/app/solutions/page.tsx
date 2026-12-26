@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 
@@ -15,6 +16,12 @@ const AUDIENCES = [
     body: "If 'run this agent's code somewhere safe' is a feature of your product rather than the whole product, BaseConsole is infrastructure to build on rather than infrastructure to own.",
   },
 ];
+
+export const metadata: Metadata = {
+  title: "Who BaseConsole is for",
+  description: "Agent platform builders, automation teams and AI developer tool companies.",
+  alternates: { canonical: "/solutions" },
+};
 
 export default function SolutionsPage() {
   return (

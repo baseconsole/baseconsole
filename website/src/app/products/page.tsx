@@ -1,10 +1,11 @@
+import type { Metadata } from "next";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 
 const SECTIONS = [
   {
     name: "Sandboxed execution",
-    body: "Every POST /v1/sandboxes/{id}/exec runs inside its own Linux user, mount, pid, uts and ipc namespace via bubblewrap. No shared filesystem, no shared process table, no network access unless the sandbox explicitly asks for it. A Firecracker microVM driver exists for stronger isolation and is selectable with the BASECONSOLE_DRIVER environment variable - it fails honestly (not silently) on hosts without KVM, rather than pretending to isolate.",
+    body: "Every POST /v1/sandboxes/{id}/exec runs inside its own Linux user, mount, pid, uts and ipc namespace via bubblewrap. It sees a read-only base system and its own private work directory, with no network access unless the sandbox asks for it. This is namespace isolation on a shared kernel, not a virtual machine; a Firecracker microVM driver is planned and not yet implemented.",
   },
   {
     name: "Versioned memory",
@@ -19,6 +20,13 @@ const SECTIONS = [
     body: "POST /v1/sandboxes/{id}/checkpoints snapshots a sandbox's filesystem and a memory namespace together. POST /v1/checkpoints/{id}/fork then creates as many independent branches from that point as you need, each with its own isolated state - useful for trying several agent strategies from the same starting point without re-running everything that got you there.",
   },
 ];
+
+export const metadata: Metadata = {
+  title: "Product: sandboxes, versioned memory, budgets, fork",
+  description:
+    "What the BaseConsole control plane does: namespace-isolated execution, versioned agent memory, spend circuit breakers, and checkpoint and fork.",
+  alternates: { canonical: "/products" },
+};
 
 export default function ProductsPage() {
   return (

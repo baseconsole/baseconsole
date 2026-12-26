@@ -24,10 +24,30 @@ const codeMono = Martian_Mono({
   weight: ["400", "500"],
 });
 
+const DESCRIPTION =
+  "Open-source, self-hosted control plane for AI agents: sandboxed code execution, versioned memory, budget limits and checkpoint/fork.";
+
 export const metadata: Metadata = {
-  title: "BaseConsole — Control plane for autonomous AI agents",
-  description:
-    "Sandboxed execution, versioned memory, budget limits and checkpoint/fork for AI agent infrastructure.",
+  metadataBase: new URL("https://baseconsole.dev"),
+  title: {
+    default: "BaseConsole: open-source control plane and sandbox for AI agents",
+    template: "%s | BaseConsole",
+  },
+  description: DESCRIPTION,
+  openGraph: { siteName: "BaseConsole", type: "website", description: DESCRIPTION },
+};
+
+const SOFTWARE_LD = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "BaseConsole",
+  url: "https://baseconsole.dev",
+  description: DESCRIPTION,
+  applicationCategory: "DeveloperApplication",
+  operatingSystem: "Linux",
+  license: "https://www.apache.org/licenses/LICENSE-2.0",
+  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+  sameAs: ["https://github.com/baseconsole/baseconsole"],
 };
 
 const BG_BOOTSTRAP = `
@@ -49,6 +69,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Sets the background theme before first paint, same mechanism
             as Foundry Studio - avoids a flash of the wrong theme. */}
         <script dangerouslySetInnerHTML={{ __html: BG_BOOTSTRAP }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(SOFTWARE_LD) }} />
       </head>
       <body className="min-h-full flex flex-col bg-[var(--bg)] text-[var(--text)]">
         <SessionProvider>{children}</SessionProvider>

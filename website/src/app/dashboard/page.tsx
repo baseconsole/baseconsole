@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { AppShell } from "@/components/app-shell";
 import { CheckoutButton } from "./checkout-button";
@@ -12,6 +13,8 @@ import { CheckoutButton } from "./checkout-button";
 export default async function DashboardPage() {
   const session = await auth();
   const plan = session?.user.plan ?? "free";
+  // The upgrade card only appears once checkout can actually work.
+  const billingReady = Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_PRICE_ID_PRO);
   const email = session?.user.email ?? session?.user.name ?? "signed in";
 
   return (
@@ -23,15 +26,12 @@ export default async function DashboardPage() {
       <div className="mt-8 rounded-sm border border-[var(--border)] bg-[var(--bg-elev)] p-6">
         <h2 className="font-display text-sm">API access</h2>
         <p className="mt-2 text-sm text-[var(--text-dim)] leading-relaxed">
-          Per-user API key issuance against the control-plane server is not
-          wired up yet - this is the next real integration point once the
-          plan/subscription data store decision is made (see the webhook
-          handler&apos;s comments). For now this panel is a placeholder showing
-          where that key will be issued and rotated.
+          Hosted API keys are not available yet. To use BaseConsole today, run your own server with
+          the <Link href="/developers" className="text-[var(--accent)] underline underline-offset-4">quickstart</Link>.
         </p>
       </div>
 
-      {plan === "free" && (
+      {billingReady && plan === "free" && (
         <div className="mt-6 rounded-sm border border-[var(--accent)] bg-[var(--bg-elev)] p-6">
           <h2 className="font-display text-sm text-[var(--accent)]">Upgrade to Pro</h2>
           <p className="mt-2 text-sm text-[var(--text-dim)]">

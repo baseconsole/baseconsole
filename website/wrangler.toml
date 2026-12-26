@@ -4,7 +4,7 @@
 # package is deprecated and caps out at Next.js 15.5.2, so it can't
 # build this app (Next 16.5.3). This Workers + OpenNext path is
 # Cloudflare's own recommended route for current Next.js versions.
-name = "baseconsole-website"
+name = "baseconsole"
 main = ".open-next/worker.js"
 compatibility_date = "2026-01-01"
 compatibility_flags = ["nodejs_compat"]
