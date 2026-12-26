@@ -57,7 +57,12 @@ export async function ensureUser(id: string, email: string | null, name: string 
         "INSERT OR IGNORE INTO ledger (id, user_id, created_at, amount_micro, kind, note, ref) VALUES (?, ?, ?, ?, 'grant', 'Welcome credit', ?)",
       )
       .bind(crypto.randomUUID(), id, at, WELCOME_CREDIT, `welcome:${id}`),
-    db.prepare("INSERT INTO events (user_id, at, kind, detail) VALUES (?, ?, 'account', 'Account opened')").bind(id, at),
+    // Two first page loads can run this at once, so only the first one records it.
+    db
+      .prepare(
+        "INSERT INTO events (user_id, at, kind, detail) SELECT ?1, ?2, 'account', 'Account opened' WHERE NOT EXISTS (SELECT 1 FROM events WHERE user_id = ?1 AND kind = 'account')",
+      )
+      .bind(id, at),
   ]);
   return (await find())!;
 }
