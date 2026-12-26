@@ -146,17 +146,38 @@ export function AppShell({
         </div>
         <Link
           href="/dashboard/credits"
-          className="shrink-0 whitespace-nowrap border border-[var(--header-border)] px-2 py-1 text-xs text-[var(--header-text-dim)]"
+          className="hidden shrink-0 whitespace-nowrap border border-[var(--header-border)] px-2 py-1 text-xs text-[var(--header-text-dim)] min-[430px]:block"
         >
           <span className="hidden sm:inline">Credit: </span>
           <span className="font-medium text-[var(--header-accent)]">{balance}</span>
         </Link>
+        <PreferencesTrigger onClick={() => setPrefsOpen(true)} dark />
+        <span className="hidden min-w-0 items-center gap-2 text-xs text-[var(--header-text-dim)] lg:flex" title={email}>
+          <Icon name="user" size={18} />
+          <span className="max-w-[14rem] truncate">{email}</span>
+        </span>
+        <button
+          type="button"
+          onClick={() => signOut({ callbackUrl: "/" })}
+          aria-label="Sign out"
+          title="Sign out"
+          className="flex h-9 min-w-9 shrink-0 items-center justify-center gap-2 border border-[var(--header-border)] px-2 text-xs text-[var(--header-text-dim)] hover:text-[var(--header-text)] lg:h-8 lg:min-w-8"
+        >
+          <Icon name="signout" />
+          <span className="hidden whitespace-nowrap md:inline">Sign out</span>
+        </button>
       </header>
       <div className="flex flex-1 flex-col md:flex-row">
       <aside
         className={`${menuOpen ? "flex" : "hidden md:flex"} shrink-0 flex-col border-b md:border-b-0 md:border-r border-[var(--border)] ${rail ? "md:w-12" : "md:w-[220px]"}`}
       >
-        <div id="console-nav" className="flex flex-1 flex-col">
+        <div
+          id="console-nav"
+          className={`flex flex-col md:sticky md:top-12 md:max-h-[calc(100dvh-3rem)] ${rail ? "" : "md:overflow-y-auto"}`}
+        >
+          <div className={`truncate border-b border-[var(--border)] px-[15px] py-3 text-xs text-[var(--text-dim)] lg:hidden ${rail ? "md:hidden" : ""}`}>
+            {email}
+          </div>
           <nav aria-label="Console" className="py-2">
             {GROUPS.map((group, i) => (
               <div key={group.items[0].href} className={i > 0 ? "mt-2 border-t border-[var(--border)] pt-2" : ""}>
@@ -186,21 +207,6 @@ export function AppShell({
               </div>
             ))}
           </nav>
-          <div className="mt-auto border-t border-[var(--border)] px-2 py-3 text-xs text-[var(--text-faint)]">
-            <div className={`mb-2 flex ${rail ? "md:justify-center" : "px-2"}`}>
-              <PreferencesTrigger onClick={() => setPrefsOpen(true)} />
-            </div>
-            <div className={`truncate px-2 text-[var(--text-dim)] ${folded}`}>{email}</div>
-            <button
-              type="button"
-              onClick={() => signOut({ callbackUrl: "/" })}
-              className={`group relative mt-2 flex items-center gap-2 px-2 py-1 hover:text-[var(--text)] ${rail ? "md:w-full md:justify-center" : ""}`}
-            >
-              <Icon name="signout" />
-              <span className={folded}>Sign out</span>
-              {rail && <Tip text="Sign out" />}
-            </button>
-          </div>
         </div>
       </aside>
       <main className="app-shell-main w-full min-w-0 max-w-6xl flex-1 px-4 py-8 md:px-8">{children}</main>
