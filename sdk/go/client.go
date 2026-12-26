@@ -16,6 +16,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 )
@@ -158,7 +159,7 @@ func (c Checkpoint) Fork(opts ForkOptions) (ForkResult, error) {
 		} `json:"sandbox"`
 		MemoryNamespace string `json:"memory_namespace"`
 	}
-	err := c.client.request("POST", fmt.Sprintf("/v1/checkpoints/%s/fork", c.ID), map[string]any{
+	err := c.client.request("POST", fmt.Sprintf("/v1/checkpoints/%s/fork", url.PathEscape(c.ID)), map[string]any{
 		"allow_network":   opts.AllowNetwork,
 		"max_memory_mb":   opts.MaxMemoryMB,
 		"max_cpu_percent": opts.MaxCPUPercent,
@@ -189,7 +190,7 @@ func (m Memory) Set(key string, value any) (MemoryEntry, error) {
 		Value     any    `json:"value"`
 		Timestamp string `json:"timestamp"`
 	}
-	err := m.client.request("PUT", fmt.Sprintf("/v1/memory/%s/%s", m.Namespace, key), map[string]any{"value": value}, &raw)
+	err := m.client.request("PUT", fmt.Sprintf("/v1/memory/%s/%s", url.PathEscape(m.Namespace), url.PathEscape(key)), map[string]any{"value": value}, &raw)
 	if err != nil {
 		return MemoryEntry{}, err
 	}
@@ -198,12 +199,12 @@ func (m Memory) Set(key string, value any) (MemoryEntry, error) {
 
 // Get returns the current (latest) version of key.
 func (m Memory) Get(key string) (MemoryEntry, error) {
-	return m.getPath(fmt.Sprintf("/v1/memory/%s/%s", m.Namespace, key))
+	return m.getPath(fmt.Sprintf("/v1/memory/%s/%s", url.PathEscape(m.Namespace), url.PathEscape(key)))
 }
 
 // GetVersion returns a specific historical version of key.
 func (m Memory) GetVersion(key string, version int) (MemoryEntry, error) {
-	return m.getPath(fmt.Sprintf("/v1/memory/%s/%s/versions/%d", m.Namespace, key, version))
+	return m.getPath(fmt.Sprintf("/v1/memory/%s/%s/versions/%d", url.PathEscape(m.Namespace), url.PathEscape(key), version))
 }
 
 func (m Memory) getPath(path string) (MemoryEntry, error) {
@@ -228,7 +229,7 @@ func (m Memory) History(key string) ([]MemoryEntry, error) {
 		Value     any    `json:"value"`
 		Timestamp string `json:"timestamp"`
 	}
-	if err := m.client.request("GET", fmt.Sprintf("/v1/memory/%s/%s/history", m.Namespace, key), nil, &raws); err != nil {
+	if err := m.client.request("GET", fmt.Sprintf("/v1/memory/%s/%s/history", url.PathEscape(m.Namespace), url.PathEscape(key)), nil, &raws); err != nil {
 		return nil, err
 	}
 	entries := make([]MemoryEntry, len(raws))
@@ -248,7 +249,7 @@ func (m Memory) Rollback(key string, version int) (MemoryEntry, error) {
 		Value     any    `json:"value"`
 		Timestamp string `json:"timestamp"`
 	}
-	err := m.client.request("POST", fmt.Sprintf("/v1/memory/%s/%s/rollback/%d", m.Namespace, key, version), map[string]any{}, &raw)
+	err := m.client.request("POST", fmt.Sprintf("/v1/memory/%s/%s/rollback/%d", url.PathEscape(m.Namespace), url.PathEscape(key), version), map[string]any{}, &raw)
 	if err != nil {
 		return MemoryEntry{}, err
 	}
@@ -258,7 +259,7 @@ func (m Memory) Rollback(key string, version int) (MemoryEntry, error) {
 // Keys lists every key with at least one version in this namespace.
 func (m Memory) Keys() ([]string, error) {
 	var keys []string
-	if err := m.client.request("GET", fmt.Sprintf("/v1/memory/%s", m.Namespace), nil, &keys); err != nil {
+	if err := m.client.request("GET", fmt.Sprintf("/v1/memory/%s", url.PathEscape(m.Namespace)), nil, &keys); err != nil {
 		return nil, err
 	}
 	return keys, nil
@@ -287,7 +288,7 @@ func (s *Sandbox) Exec(cmd []string, opts ExecOptions) (ExecResult, error) {
 		payload["timeout_sec"] = opts.TimeoutSec
 	}
 	var raw rawExecResult
-	if err := s.client.request("POST", fmt.Sprintf("/v1/sandboxes/%s/exec", s.ID), payload, &raw); err != nil {
+	if err := s.client.request("POST", fmt.Sprintf("/v1/sandboxes/%s/exec", url.PathEscape(s.ID)), payload, &raw); err != nil {
 		return ExecResult{}, err
 	}
 	return raw.toExecResult(), nil
@@ -295,7 +296,7 @@ func (s *Sandbox) Exec(cmd []string, opts ExecOptions) (ExecResult, error) {
 
 // Destroy tears down this sandbox and discards its state.
 func (s *Sandbox) Destroy() error {
-	return s.client.request("DELETE", fmt.Sprintf("/v1/sandboxes/%s", s.ID), nil, nil)
+	return s.client.request("DELETE", fmt.Sprintf("/v1/sandboxes/%s", url.PathEscape(s.ID)), nil, nil)
 }
 
 // RecordSpend reports spend incurred by this sandbox (e.g. an LLM call
@@ -305,7 +306,7 @@ func (s *Sandbox) Destroy() error {
 // returning an error until the sandbox's budget is reset.
 func (s *Sandbox) RecordSpend(amountUSD float64, note string) (BudgetStatus, error) {
 	var raw rawBudgetStatus
-	err := s.client.request("POST", fmt.Sprintf("/v1/sandboxes/%s/spend", s.ID), map[string]any{
+	err := s.client.request("POST", fmt.Sprintf("/v1/sandboxes/%s/spend", url.PathEscape(s.ID)), map[string]any{
 		"amount_usd": amountUSD,
 		"note":       note,
 	}, &raw)
@@ -318,7 +319,7 @@ func (s *Sandbox) RecordSpend(amountUSD float64, note string) (BudgetStatus, err
 // Budget returns the current spend/limit/tripped state for this sandbox.
 func (s *Sandbox) Budget() (BudgetStatus, error) {
 	var raw rawBudgetStatus
-	if err := s.client.request("GET", fmt.Sprintf("/v1/sandboxes/%s/budget", s.ID), nil, &raw); err != nil {
+	if err := s.client.request("GET", fmt.Sprintf("/v1/sandboxes/%s/budget", url.PathEscape(s.ID)), nil, &raw); err != nil {
 		return BudgetStatus{}, err
 	}
 	return raw.toBudgetStatus(), nil
@@ -328,7 +329,7 @@ func (s *Sandbox) Budget() (BudgetStatus, error) {
 // cleared.
 func (s *Sandbox) ResetBudget() (BudgetStatus, error) {
 	var raw rawBudgetStatus
-	if err := s.client.request("POST", fmt.Sprintf("/v1/sandboxes/%s/budget/reset", s.ID), map[string]any{}, &raw); err != nil {
+	if err := s.client.request("POST", fmt.Sprintf("/v1/sandboxes/%s/budget/reset", url.PathEscape(s.ID)), map[string]any{}, &raw); err != nil {
 		return BudgetStatus{}, err
 	}
 	return raw.toBudgetStatus(), nil
@@ -340,7 +341,7 @@ func (s *Sandbox) ResetBudget() (BudgetStatus, error) {
 // namespace change after.
 func (s *Sandbox) Checkpoint(memoryNamespace string) (Checkpoint, error) {
 	var raw rawCheckpoint
-	err := s.client.request("POST", fmt.Sprintf("/v1/sandboxes/%s/checkpoints", s.ID), map[string]any{
+	err := s.client.request("POST", fmt.Sprintf("/v1/sandboxes/%s/checkpoints", url.PathEscape(s.ID)), map[string]any{
 		"memory_namespace": memoryNamespace,
 	}, &raw)
 	if err != nil {
@@ -437,13 +438,20 @@ func (c *BaseConsole) Memory(namespace string) Memory {
 // GetCheckpoint looks up an existing checkpoint by ID (e.g. to Fork it).
 func (c *BaseConsole) GetCheckpoint(id string) (Checkpoint, error) {
 	var raw rawCheckpoint
-	if err := c.request("GET", fmt.Sprintf("/v1/checkpoints/%s", id), nil, &raw); err != nil {
+	if err := c.request("GET", fmt.Sprintf("/v1/checkpoints/%s", url.PathEscape(id)), nil, &raw); err != nil {
 		return Checkpoint{}, err
 	}
 	return raw.toCheckpoint(c), nil
 }
 
 func (c *BaseConsole) request(method, path string, payload any, out any) error {
+	// Names are escaped where the path is built. "." and ".." survive
+	// escaping and would reach a different route.
+	for _, part := range strings.Split(path, "/") {
+		if part == "." || part == ".." {
+			return fmt.Errorf("%s %s: \".\" and \"..\" are not usable as names or IDs", method, path)
+		}
+	}
 	var body io.Reader
 	if payload != nil {
 		b, err := json.Marshal(payload)

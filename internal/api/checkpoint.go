@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 
 	"github.com/baseconsole/baseconsole/internal/sandbox"
@@ -56,7 +57,7 @@ func (s *Server) handleCreateCheckpoint(w http.ResponseWriter, r *http.Request) 
 	defer release()
 	cp, err := s.checkpoints.Create(s.mem, id, namespace, wd.WorkDir(id))
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, err)
+		writeCheckpointErr(w, err)
 		return
 	}
 	writeJSON(w, http.StatusCreated, publicCheckpoint(cp))
@@ -163,6 +164,10 @@ func (s *Server) handleForkCheckpoint(w http.ResponseWriter, r *http.Request) {
 var errCheckpointUnsupported = jsonErr("checkpointing is not supported by the active sandbox driver")
 
 func writeCheckpointErr(w http.ResponseWriter, err error) {
+	if errors.Is(err, timetravel.ErrTooLarge) {
+		writeError(w, http.StatusRequestEntityTooLarge, timetravel.ErrTooLarge)
+		return
+	}
 	if err == timetravel.ErrNotFound {
 		writeError(w, http.StatusNotFound, err)
 		return

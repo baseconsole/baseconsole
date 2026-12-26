@@ -34,6 +34,14 @@ import (
 
 var ErrNotFound = fmt.Errorf("timetravel: checkpoint not found")
 
+// ErrTooLarge is returned for a working directory too big to snapshot.
+var ErrTooLarge = fmt.Errorf("timetravel: working directory is over the snapshot limit of 1 GiB or 100000 entries")
+
+var (
+	maxSnapshotBytes   int64 = 1 << 30
+	maxSnapshotEntries       = 100_000
+)
+
 type Checkpoint struct {
 	ID              string         `json:"id"`
 	SandboxID       string         `json:"sandbox_id"`
@@ -101,6 +109,7 @@ func (s *Store) Create(mem *memory.Store, sandboxID, memoryNamespace, sourceWork
 		return nil, fmt.Errorf("timetravel: create snapshot dir: %w", err)
 	}
 	if err := copyTree(sourceWorkDir, s.snapshotDir(id)); err != nil {
+		_ = os.RemoveAll(s.dir(id))
 		return nil, fmt.Errorf("timetravel: snapshot filesystem: %w", err)
 	}
 
@@ -210,9 +219,15 @@ func (s *Store) Fork(mem *memory.Store, checkpointID, destWorkDir string) (newNa
 // swapping a file or a parent directory for a symlink between the walk
 // and the open must not make the host copy something outside src.
 func copyTree(src, dst string) error {
+	// The sandbox controls what is in src. A sparse file costs it nothing
+	// and would be written out in full, so bound what gets copied.
+	left, entries := maxSnapshotBytes, 0
 	return filepath.WalkDir(src, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
 			return err
+		}
+		if entries++; entries > maxSnapshotEntries {
+			return ErrTooLarge
 		}
 		rel, err := filepath.Rel(src, path)
 		if err != nil {
@@ -225,31 +240,41 @@ func copyTree(src, dst string) error {
 		if !d.Type().IsRegular() {
 			return nil
 		}
-		return copyFile(src, rel, target)
+		n, err := copyFile(src, rel, target, left)
+		left -= n
+		return err
 	})
 }
 
-func copyFile(root, rel, dst string) error {
+// copyFile copies at most limit bytes and reports how many it wrote; a
+// longer file is ErrTooLarge.
+func copyFile(root, rel, dst string, limit int64) (int64, error) {
 	in, err := openBeneath(root, rel)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	defer in.Close()
 	info, err := in.Stat()
 	if err != nil {
-		return err
+		return 0, err
 	}
 	if !info.Mode().IsRegular() {
-		return nil
+		return 0, nil
+	}
+	if info.Size() > limit {
+		return 0, ErrTooLarge
 	}
 	if err := os.MkdirAll(filepath.Dir(dst), 0o700); err != nil {
-		return err
+		return 0, err
 	}
 	out, err := os.OpenFile(dst, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	defer out.Close()
-	_, err = io.Copy(out, in)
-	return err
+	n, err := io.Copy(out, io.LimitReader(in, limit+1))
+	if err == nil && n > limit {
+		err = ErrTooLarge
+	}
+	return n, err
 }

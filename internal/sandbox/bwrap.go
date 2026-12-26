@@ -6,6 +6,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
@@ -33,12 +35,32 @@ type BwrapDriver struct {
 	baseDir string
 	cg      *cgroupManager
 
+	featureOnce sync.Once
+	feat        bwrapFeatures
+
 	mu    sync.RWMutex
 	specs map[string]Spec // sandboxID -> the Spec it was created with
 }
 
 func NewBwrapDriver(baseDir string) *BwrapDriver {
 	return &BwrapDriver{baseDir: baseDir, cg: newCgroupManager(), specs: make(map[string]Spec)}
+}
+
+// tmpfsBytes bounds each exec's /tmp.
+const tmpfsBytes = 256 << 20
+
+type bwrapFeatures struct{ size, disableUserns bool }
+
+// features reports which optional flags the installed bwrap understands.
+func (d *BwrapDriver) features() bwrapFeatures {
+	d.featureOnce.Do(func() {
+		out, _ := exec.Command("bwrap", "--help").CombinedOutput()
+		d.feat = bwrapFeatures{
+			size:          strings.Contains(string(out), "--size "),
+			disableUserns: strings.Contains(string(out), "--disable-userns"),
+		}
+	})
+	return d.feat
 }
 
 func (d *BwrapDriver) Name() string { return "bwrap" }
@@ -127,9 +149,16 @@ func (d *BwrapDriver) Exec(ctx context.Context, sandboxID string, req ExecReques
 		"--die-with-parent",
 		"--new-session",
 		"--hostname", "sb-" + sandboxID,
+		// The command must hold no capabilities and must not be able to
+		// write anywhere under /proc. A server running as root maps the
+		// sandbox to the host's root user, and settings such as
+		// /proc/sys/kernel/core_pattern are host-wide: writing one is a
+		// full escape. Dropping every capability is what stops the
+		// sandbox undoing the read-only remount.
 		"--proc", "/proc",
+		"--remount-ro", "/proc",
+		"--cap-drop", "ALL",
 		"--dev", "/dev",
-		"--tmpfs", "/tmp",
 		"--chdir", "/work",
 		"--setenv", "PATH", "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
 		"--setenv", "HOME", "/work",
@@ -139,6 +168,16 @@ func (d *BwrapDriver) Exec(ctx context.Context, sandboxID string, req ExecReques
 	// and any other secret on the host. Only PATH, HOME and the request's
 	// own Env are set below.
 	args = append(args, "--clearenv")
+
+	// Newer bubblewrap can also cap /tmp (a tmpfs is host memory) and
+	// forbid nested user namespaces, the usual way in to kernel bugs.
+	if d.features().size {
+		args = append(args, "--size", strconv.Itoa(tmpfsBytes))
+	}
+	args = append(args, "--tmpfs", "/tmp")
+	if d.features().disableUserns {
+		args = append(args, "--disable-userns")
+	}
 
 	// Minimal read-only base system bound from the host. A real image
 	// registry (pulling a prepared rootfs per Spec.Image) is future

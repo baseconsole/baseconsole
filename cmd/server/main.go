@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io/fs"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -85,13 +86,42 @@ func main() {
 	}
 	srv.MountDashboard(dashboard)
 
-	addr := os.Getenv("BASECONSOLE_ADDR")
-	if addr == "" {
-		addr = ":8080"
+	unauthenticated := apiKey == "" && keys.Empty()
+	addrs, restrict, err := listenPlan(os.Getenv("BASECONSOLE_ADDR"), unauthenticated,
+		os.Getenv("BASECONSOLE_ALLOW_UNAUTHENTICATED") == "1")
+	if err != nil {
+		log.Fatal(err)
 	}
-	fmt.Printf("baseconsole server listening on %s (driver: %s, state: %s)\n", addr, driver.Name(), stateDir)
+	if restrict {
+		srv.RestrictToLocal()
+		log.Println("With no API key the server listens on this machine only. Set BASECONSOLE_API_KEY to serve other hosts.")
+	}
+	if os.Geteuid() == 0 {
+		log.Println("WARNING: running as root. Sandboxed code is safer when the server runs as an unprivileged user.")
+	}
 	// The header timeout stops idle half-open requests from piling up.
 	// There is no write timeout: an exec may legitimately take minutes.
-	httpServer := &http.Server{Addr: addr, Handler: srv, ReadHeaderTimeout: 10 * time.Second}
-	log.Fatal(httpServer.ListenAndServe())
+	httpServer := &http.Server{
+		Handler:           srv,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       60 * time.Second,
+		IdleTimeout:       2 * time.Minute,
+		MaxHeaderBytes:    64 << 10,
+	}
+	failed := make(chan error)
+	listening := 0
+	for _, addr := range addrs {
+		l, err := net.Listen("tcp", addr)
+		if err != nil {
+			// A host without IPv6 has no [::1]; the first address must work.
+			if listening == 0 {
+				log.Fatal(err)
+			}
+			continue
+		}
+		listening++
+		fmt.Printf("baseconsole server listening on %s (driver: %s, state: %s)\n", addr, driver.Name(), stateDir)
+		go func() { failed <- httpServer.Serve(l) }()
+	}
+	log.Fatal(<-failed)
 }

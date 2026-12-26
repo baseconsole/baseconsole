@@ -58,6 +58,17 @@ export interface MemoryEntry<T = unknown> {
 }
 
 /**
+ * Encode a value for use as one URL path segment, so a key or ID that
+ * contains "/", "?" or ".." cannot reach a different route.
+ */
+function seg(value: string): string {
+  if (value === "" || value === "." || value === "..") {
+    throw new Error(`not usable as a name or ID: ${JSON.stringify(value)}`);
+  }
+  return encodeURIComponent(value);
+}
+
+/**
  * Versioned key-value memory for one namespace (usually one agent or
  * one run). Every set() creates a new version; nothing is ever
  * overwritten or deleted, including by rollback().
@@ -74,7 +85,7 @@ export class Memory {
   async set<T = unknown>(key: string, value: T): Promise<MemoryEntry<T>> {
     return this.client.request<MemoryEntry<T>>(
       "PUT",
-      `/v1/memory/${this.namespace}/${key}`,
+      `/v1/memory/${seg(this.namespace)}/${seg(key)}`,
       { value },
     );
   }
@@ -82,34 +93,34 @@ export class Memory {
   async get<T = unknown>(key: string): Promise<MemoryEntry<T>> {
     return this.client.request<MemoryEntry<T>>(
       "GET",
-      `/v1/memory/${this.namespace}/${key}`,
+      `/v1/memory/${seg(this.namespace)}/${seg(key)}`,
     );
   }
 
   async getVersion<T = unknown>(key: string, version: number): Promise<MemoryEntry<T>> {
     return this.client.request<MemoryEntry<T>>(
       "GET",
-      `/v1/memory/${this.namespace}/${key}/versions/${version}`,
+      `/v1/memory/${seg(this.namespace)}/${seg(key)}/versions/${version}`,
     );
   }
 
   async history<T = unknown>(key: string): Promise<MemoryEntry<T>[]> {
     return this.client.request<MemoryEntry<T>[]>(
       "GET",
-      `/v1/memory/${this.namespace}/${key}/history`,
+      `/v1/memory/${seg(this.namespace)}/${seg(key)}/history`,
     );
   }
 
   async rollback<T = unknown>(key: string, version: number): Promise<MemoryEntry<T>> {
     return this.client.request<MemoryEntry<T>>(
       "POST",
-      `/v1/memory/${this.namespace}/${key}/rollback/${version}`,
+      `/v1/memory/${seg(this.namespace)}/${seg(key)}/rollback/${version}`,
       {},
     );
   }
 
   async keys(): Promise<string[]> {
-    return this.client.request<string[]>("GET", `/v1/memory/${this.namespace}`);
+    return this.client.request<string[]>("GET", `/v1/memory/${seg(this.namespace)}`);
   }
 }
 
@@ -183,7 +194,7 @@ export class Sandbox {
   async exec(cmd: string[], opts: ExecOptions = {}): Promise<ExecResult> {
     const raw = await this.client.request<RawExecResult>(
       "POST",
-      `/v1/sandboxes/${this.id}/exec`,
+      `/v1/sandboxes/${seg(this.id)}/exec`,
       {
         cmd,
         env: opts.env,
@@ -202,7 +213,7 @@ export class Sandbox {
 
   /** Tear down this sandbox and discard its state. */
   async destroy(): Promise<void> {
-    await this.client.request("DELETE", `/v1/sandboxes/${this.id}`);
+    await this.client.request("DELETE", `/v1/sandboxes/${seg(this.id)}`);
   }
 
   /**
@@ -215,7 +226,7 @@ export class Sandbox {
   async recordSpend(amountUsd: number, note = ""): Promise<BudgetStatus> {
     const raw = await this.client.request<RawBudgetStatus>(
       "POST",
-      `/v1/sandboxes/${this.id}/spend`,
+      `/v1/sandboxes/${seg(this.id)}/spend`,
       { amount_usd: amountUsd, note },
     );
     return fromRawBudget(raw);
@@ -225,7 +236,7 @@ export class Sandbox {
   async budget(): Promise<BudgetStatus> {
     const raw = await this.client.request<RawBudgetStatus>(
       "GET",
-      `/v1/sandboxes/${this.id}/budget`,
+      `/v1/sandboxes/${seg(this.id)}/budget`,
     );
     return fromRawBudget(raw);
   }
@@ -234,7 +245,7 @@ export class Sandbox {
   async resetBudget(): Promise<BudgetStatus> {
     const raw = await this.client.request<RawBudgetStatus>(
       "POST",
-      `/v1/sandboxes/${this.id}/budget/reset`,
+      `/v1/sandboxes/${seg(this.id)}/budget/reset`,
       {},
     );
     return fromRawBudget(raw);
@@ -249,7 +260,7 @@ export class Sandbox {
   async checkpoint(memoryNamespace: string): Promise<Checkpoint> {
     const raw = await this.client.request<RawCheckpoint>(
       "POST",
-      `/v1/sandboxes/${this.id}/checkpoints`,
+      `/v1/sandboxes/${seg(this.id)}/checkpoints`,
       { memory_namespace: memoryNamespace },
     );
     return fromRawCheckpoint(raw);
@@ -296,7 +307,7 @@ export class BaseConsole {
 
   /** Look up an existing checkpoint by ID. */
   async getCheckpoint(id: string): Promise<Checkpoint> {
-    const raw = await this.request<RawCheckpoint>("GET", `/v1/checkpoints/${id}`);
+    const raw = await this.request<RawCheckpoint>("GET", `/v1/checkpoints/${seg(id)}`);
     return fromRawCheckpoint(raw);
   }
 
@@ -308,7 +319,7 @@ export class BaseConsole {
   async forkCheckpoint(checkpointId: string, opts: CreateSandboxOptions = {}): Promise<ForkResult> {
     const raw = await this.request<{ sandbox: RawSandbox; memory_namespace: string }>(
       "POST",
-      `/v1/checkpoints/${checkpointId}/fork`,
+      `/v1/checkpoints/${seg(checkpointId)}/fork`,
       {
         allow_network: opts.allowNetwork ?? false,
         max_memory_mb: opts.maxMemoryMb ?? 0,

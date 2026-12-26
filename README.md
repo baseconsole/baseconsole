@@ -85,6 +85,7 @@ most modern Linux distros, or install it with your package manager, e.g.
 export BASECONSOLE_API_KEY="$(openssl rand -hex 32)"   # the admin key; keep it
 docker run -d --name baseconsole -p 127.0.0.1:8080:8080 \
   -e BASECONSOLE_API_KEY="$BASECONSOLE_API_KEY" \
+  --pids-limit 512 --memory 2g \
   -v baseconsole-data:/var/lib/baseconsole \
   --security-opt seccomp=unconfined \
   --security-opt apparmor=unconfined \
@@ -98,6 +99,13 @@ cannot create its namespaces. They also switch off much of the
 protection Docker puts around the container, so a command that escapes
 its sandbox has an easier route to the host. Run only code you trust
 this way, preferably on a machine that holds nothing else of value.
+
+The server in the image runs as user 10001. If you have a data volume
+from image 0.1.0, which ran as root, hand it over once:
+
+```
+docker run --rm -v baseconsole-data:/data debian:bookworm-slim chown -R 10001:10001 /data
+```
 Some hosts, including Ubuntu 24.04, may also block unprivileged user
 namespaces until you allow them.
 
@@ -187,8 +195,10 @@ key. `GET /v1/admin/keys` lists keys, and
 - Keep `BASECONSOLE_STATE_DIR` somewhere durable and private. The
   default is under `/tmp`, which many hosts clear on reboot.
 - With no admin key and no key ever issued, the server runs without
-  authentication. Once a key exists, authentication stays on even if the
-  admin key is unset.
+  authentication and listens on this machine only (127.0.0.1 and ::1).
+  It refuses another address unless you set
+  `BASECONSOLE_ALLOW_UNAUTHENTICATED=1`. Once a key exists,
+  authentication stays on even if the admin key is unset.
 
 ### Limits
 
@@ -241,6 +251,11 @@ falling back to no isolation. It is reachable today via
 the fail-fast path is exercised by config, not just by reading the
 source; actually running sandboxes on it still needs the
 implementation itself, which has not been written.
+
+A sandbox created with `allow_network` shares the host's network. It can
+reach services on the host's loopback address, the local network and, on
+a cloud machine, the metadata service. Do not allow it for code you do
+not trust unless the machine itself is fenced off.
 
 Versioned memory, budget circuit breakers, time-travel fork/replay, and
 best-effort CPU/memory limits are all built (see below).
@@ -400,14 +415,12 @@ pull request to `main`.
 
 ## Releasing
 
-Three manual (`workflow_dispatch`) pipelines exist, none have published a
-real release yet:
+Three manual (`workflow_dispatch`) pipelines publish from `main` only.
 
 - **PyPI** (`.github/workflows/publish.yml`) - trusted publisher (OIDC), no
-  stored secret. Still being debugged (see git history).
-- **npm** (`.github/workflows/npm-publish.yml`) - needs an `NPM_TOKEN`
-  repo secret (an npm automation token with publish rights on the
-  `@baseconsole` org) before it can run.
+  stored secret.
+- **npm** (`.github/workflows/npm-publish.yml`) - trusted publisher (OIDC),
+  no stored secret. Set it under the package's Settings on npmjs.com.
 - **Docker / GHCR** (`.github/workflows/docker-publish.yml`) - needs no
   extra secret; uses the workflow's own `GITHUB_TOKEN` to push to
   `ghcr.io/baseconsole/server`.

@@ -29,6 +29,11 @@ var ErrBudgetExceeded = fmt.Errorf("guard: budget exceeded, sandbox frozen until
 // ErrNotFound is returned for a sandbox ID the guard never registered.
 var ErrNotFound = fmt.Errorf("guard: sandbox not registered")
 
+// ErrInvalidAmount is returned for spend that is negative or absurd.
+var ErrInvalidAmount = fmt.Errorf("guard: amount_usd must be between 0 and 1e9")
+
+const maxAmountUSD = 1e9
+
 // Budget is the spend ledger and circuit-breaker state for one sandbox.
 type Budget struct {
 	SandboxID string    `json:"sandbox_id"`
@@ -102,6 +107,11 @@ func (g *Guard) Allow(sandboxID string) error {
 // that tripped the breaker is still recorded; the breaker stops what
 // comes *after* it, not the call that caused it).
 func (g *Guard) RecordSpend(sandboxID string, amountUSD float64, note string) (*Budget, error) {
+	// Spend only goes up. A negative amount would refill the budget and
+	// let the caller it is meant to restrain walk past the limit.
+	if !(amountUSD >= 0 && amountUSD <= maxAmountUSD) {
+		return nil, ErrInvalidAmount
+	}
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	b, ok := g.budgets[sandboxID]

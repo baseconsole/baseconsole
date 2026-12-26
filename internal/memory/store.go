@@ -147,6 +147,8 @@ func (s *Store) appendToLog(namespace string, e Entry) error {
 	return f.Sync()
 }
 
+const maxNamespaceLen = 240
+
 // ErrInvalidNamespace is returned for a namespace that cannot safely be
 // used as a file name.
 var ErrInvalidNamespace = fmt.Errorf("memory: invalid namespace")
@@ -155,7 +157,8 @@ var ErrInvalidNamespace = fmt.Errorf("memory: invalid namespace")
 // store's root. The HTTP router unescapes %2F inside a path segment, so
 // a namespace can contain slashes unless they are refused here.
 func validNamespace(ns string) bool {
-	return ns != "" && ns != "." && ns != ".." && !strings.ContainsAny(ns, "/\\\x00")
+	// The length keeps the name usable as a file name.
+	return ns != "" && ns != "." && ns != ".." && len(ns) <= maxNamespaceLen && !strings.ContainsAny(ns, "/\\\x00")
 }
 
 // Set appends a new version of key and returns it. The previous

@@ -73,6 +73,10 @@ func (s *Server) handleBudgetReset(w http.ResponseWriter, r *http.Request) {
 }
 
 func writeGuardErr(w http.ResponseWriter, err error) {
+	if err == guard.ErrInvalidAmount {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
 	if err == guard.ErrNotFound {
 		writeError(w, http.StatusNotFound, err)
 		return

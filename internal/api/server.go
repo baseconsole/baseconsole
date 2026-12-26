@@ -29,6 +29,7 @@ type Server struct {
 	apiKey      string
 	keys        *apikeys.Store
 	quotas      *quota.Manager
+	localOnly   bool
 }
 
 func NewServer(driver sandbox.Driver, reg *sandbox.Registry, mem *memory.Store, g *guard.Guard, checkpoints *timetravel.Store) *Server {
@@ -53,6 +54,11 @@ func (s *Server) SetAPIKey(key string) {
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	setSecurityHeaders(w.Header())
+	if s.localOnly && !isLocalRequest(r) {
+		writeError(w, http.StatusForbidden, errNotLocal)
+		return
+	}
 	if strings.HasPrefix(r.URL.Path, "/v1/") {
 		p, err := s.authenticate(r)
 		if err != nil {
@@ -218,6 +224,12 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	}
 }
 
+// writeError sends err to the caller. An internal error is logged and
+// replaced: its text can name paths and other details of the host.
 func writeError(w http.ResponseWriter, status int, err error) {
+	if status == http.StatusInternalServerError {
+		log.Printf("api: internal error: %v", err)
+		err = errInternal
+	}
 	writeJSON(w, status, map[string]string{"error": err.Error()})
 }

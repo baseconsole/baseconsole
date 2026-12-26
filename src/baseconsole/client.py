@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from typing import Any
@@ -38,6 +39,14 @@ class ExecResult:
         )
 
 
+def _seg(value: str) -> str:
+    """Encode a value for use as one URL path segment, so a key or ID that
+    contains "/", "?" or ".." cannot reach a different route."""
+    if value in ("", ".", ".."):
+        raise ValueError(f"not usable as a name or ID: {value!r}")
+    return urllib.parse.quote(value, safe="")
+
+
 @dataclass
 class MemoryEntry:
     key: str
@@ -66,32 +75,32 @@ class Memory:
 
     def set(self, key: str, value: Any) -> MemoryEntry:
         data = self._client._request(
-            "PUT", f"/v1/memory/{self.namespace}/{key}", {"value": value}
+            "PUT", f"/v1/memory/{_seg(self.namespace)}/{_seg(key)}", {"value": value}
         )
         return MemoryEntry._from_json(data)
 
     def get(self, key: str) -> MemoryEntry:
-        data = self._client._request("GET", f"/v1/memory/{self.namespace}/{key}", None)
+        data = self._client._request("GET", f"/v1/memory/{_seg(self.namespace)}/{_seg(key)}", None)
         return MemoryEntry._from_json(data)
 
     def get_version(self, key: str, version: int) -> MemoryEntry:
         data = self._client._request(
-            "GET", f"/v1/memory/{self.namespace}/{key}/versions/{version}", None
+            "GET", f"/v1/memory/{_seg(self.namespace)}/{_seg(key)}/versions/{version}", None
         )
         return MemoryEntry._from_json(data)
 
     def history(self, key: str) -> list[MemoryEntry]:
-        data = self._client._request("GET", f"/v1/memory/{self.namespace}/{key}/history", None)
+        data = self._client._request("GET", f"/v1/memory/{_seg(self.namespace)}/{_seg(key)}/history", None)
         return [MemoryEntry._from_json(e) for e in data]
 
     def rollback(self, key: str, version: int) -> MemoryEntry:
         data = self._client._request(
-            "POST", f"/v1/memory/{self.namespace}/{key}/rollback/{version}", {}
+            "POST", f"/v1/memory/{_seg(self.namespace)}/{_seg(key)}/rollback/{version}", {}
         )
         return MemoryEntry._from_json(data)
 
     def keys(self) -> list[str]:
-        return self._client._request("GET", f"/v1/memory/{self.namespace}", None)
+        return self._client._request("GET", f"/v1/memory/{_seg(self.namespace)}", None)
 
 
 @dataclass
@@ -148,7 +157,7 @@ class Checkpoint:
         """
         data = self._client._request(
             "POST",
-            f"/v1/checkpoints/{self.id}/fork",
+            f"/v1/checkpoints/{_seg(self.id)}/fork",
             {
                 "allow_network": allow_network,
                 "max_memory_mb": max_memory_mb,
@@ -180,13 +189,13 @@ class Sandbox:
         if timeout_sec:
             payload["timeout_sec"] = timeout_sec
         data = self._client._request(
-            "POST", f"/v1/sandboxes/{self.id}/exec", payload
+            "POST", f"/v1/sandboxes/{_seg(self.id)}/exec", payload
         )
         return ExecResult._from_json(data)
 
     def destroy(self) -> None:
         """Tear down this sandbox and discard its state."""
-        self._client._request("DELETE", f"/v1/sandboxes/{self.id}", None)
+        self._client._request("DELETE", f"/v1/sandboxes/{_seg(self.id)}", None)
 
     def record_spend(self, amount_usd: float, note: str = "") -> "BudgetStatus":
         """Report spend incurred by this sandbox (e.g. an LLM call it made).
@@ -197,18 +206,18 @@ class Sandbox:
         raising BaseConsoleError until the sandbox is reset.
         """
         data = self._client._request(
-            "POST", f"/v1/sandboxes/{self.id}/spend", {"amount_usd": amount_usd, "note": note}
+            "POST", f"/v1/sandboxes/{_seg(self.id)}/spend", {"amount_usd": amount_usd, "note": note}
         )
         return BudgetStatus._from_json(data)
 
     def budget(self) -> "BudgetStatus":
         """Current spend/limit/tripped state for this sandbox."""
-        data = self._client._request("GET", f"/v1/sandboxes/{self.id}/budget", None)
+        data = self._client._request("GET", f"/v1/sandboxes/{_seg(self.id)}/budget", None)
         return BudgetStatus._from_json(data)
 
     def reset_budget(self) -> "BudgetStatus":
         """Un-trip the circuit breaker. Spend history is kept, not cleared."""
-        data = self._client._request("POST", f"/v1/sandboxes/{self.id}/budget/reset", {})
+        data = self._client._request("POST", f"/v1/sandboxes/{_seg(self.id)}/budget/reset", {})
         return BudgetStatus._from_json(data)
 
     def checkpoint(self, memory_namespace: str) -> "Checkpoint":
@@ -217,7 +226,7 @@ class Sandbox:
         point, however much the original sandbox and namespace change after.
         """
         data = self._client._request(
-            "POST", f"/v1/sandboxes/{self.id}/checkpoints", {"memory_namespace": memory_namespace}
+            "POST", f"/v1/sandboxes/{_seg(self.id)}/checkpoints", {"memory_namespace": memory_namespace}
         )
         return Checkpoint._from_json(data, client=self._client)
 
@@ -270,7 +279,7 @@ class BaseConsole:
 
     def checkpoint(self, checkpoint_id: str) -> Checkpoint:
         """Look up an existing checkpoint by ID (e.g. to fork() it later)."""
-        data = self._request("GET", f"/v1/checkpoints/{checkpoint_id}", None)
+        data = self._request("GET", f"/v1/checkpoints/{_seg(checkpoint_id)}", None)
         return Checkpoint._from_json(data, client=self)
 
     def health(self) -> dict[str, Any]:
