@@ -1,13 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import { BUTTON } from "@/components/console/ui";
 
-export function CheckoutButton() {
+export function CheckoutButton({ amount }: { amount: number }) {
   const [loading, setLoading] = useState(false);
 
   async function startCheckout() {
     setLoading(true);
-    const res = await fetch("/api/stripe/checkout", { method: "POST" });
+    const res = await fetch("/api/stripe/checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ amount }),
+    });
     const { url, error } = await res.json();
     if (error) {
       setLoading(false);
@@ -18,12 +23,8 @@ export function CheckoutButton() {
   }
 
   return (
-    <button
-      onClick={startCheckout}
-      disabled={loading}
-      className="mt-4 rounded-sm bg-[var(--accent)] px-4 py-2 font-medium text-[var(--accent-ink)] hover:bg-[var(--accent-hover)] disabled:opacity-60"
-    >
-      {loading ? "Redirecting…" : "Upgrade to Pro"}
+    <button onClick={startCheckout} disabled={loading} className={BUTTON}>
+      {loading ? "Redirecting…" : `Add $${amount}`}
     </button>
   );
 }

@@ -35,3 +35,16 @@ id = "45c36e6a202a461daa20fb08e600b55d"
 name = "WAITLIST_LIMIT"
 namespace_id = "1001"
 simple = { limit = 5, period = 60 }
+
+# Hosted API: requests per account.
+[[ratelimits]]
+name = "API_LIMIT"
+namespace_id = "1002"
+simple = { limit = 120, period = 60 }
+
+# Console data: accounts, keys, credits, usage and hosted memory.
+[[d1_databases]]
+binding = "DB"
+database_name = "baseconsole-console"
+database_id = "4158311f-9fee-40b6-ad99-1c87b410b158"
+migrations_dir = "migrations"

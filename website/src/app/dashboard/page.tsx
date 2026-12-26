@@ -1,49 +1,61 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
-import { AppShell } from "@/components/app-shell";
-import { CheckoutButton } from "./checkout-button";
+import { BarChart } from "@/components/console/bar-chart";
+import { Heading, Panel, Stat, Table, when } from "@/components/console/ui";
+import { dailyUsage, keyStatus, listEvents, listKeys, month } from "@/lib/console";
+import { money } from "@/lib/prices";
+import { requireUser } from "@/lib/session";
 
-// This route reads the signed-in user's session on every request
-// (plan, name, email) and is already gated behind middleware.ts's
-// sign-in check - it's never meant to be statically prerendered or
-// shared across users. No special route config is needed for that
-// here: Cache Components is OFF (see next.config.ts), so Next 16
-// already defaults every route to dynamic rendering unless it's
-// explicitly cached, which is what this route wants anyway.
-export default async function DashboardPage() {
-  const session = await auth();
-  // Checked here as well as in middleware.ts, so one bypass is not enough.
-  if (!session?.user) redirect("/login");
-  const plan = session?.user.plan ?? "free";
-  // The upgrade card only appears once checkout can actually work.
-  const billingReady = Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_PRICE_ID_PRO);
-  const email = session?.user.email ?? session?.user.name ?? "signed in";
+export default async function Overview() {
+  const user = await requireUser();
+  const [days, keys, events] = await Promise.all([dailyUsage(user.id, 30), listKeys(user.id), listEvents(user.id, 8)]);
+  const requests = days.reduce((n, d) => n + d.requests, 0);
+  const errors = days.reduce((n, d) => n + d.errors, 0);
+  const live = keys.filter((k) => ["active", "expiring"].includes(keyStatus(k)));
+  const expiring = keys.filter((k) => keyStatus(k) === "expiring").length;
+  const spent = user.month === month() ? user.month_spent_micro : 0;
 
   return (
-    <AppShell crumb="Overview" email={email} plan={plan}>
-      <h1 className="font-display text-lg">
-        Welcome, {session?.user.name ?? email}
-      </h1>
-
-      <div className="mt-8 rounded-sm border border-[var(--border)] bg-[var(--bg-elev)] p-6">
-        <h2 className="font-display text-sm">API access</h2>
-        <p className="mt-2 text-sm text-[var(--text-dim)] leading-relaxed">
-          Hosted API keys are not available yet. To use BaseConsole today, run your own server with
-          the <Link href="/developers" className="text-[var(--accent)] underline underline-offset-4">quickstart</Link>.
-        </p>
+    <>
+      <Heading title="Overview" note="The last 30 days of your hosted account. Times are UTC." />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label="Credit balance" value={money(user.balance_micro)} />
+        <Stat
+          label="Spent this month"
+          value={money(spent, true)}
+          note={user.spend_limit_micro === null ? "No monthly limit" : `Limit ${money(user.spend_limit_micro)}`}
+        />
+        <Stat label="Requests" value={requests.toLocaleString("en-US")} note={errors ? `${errors} failed` : "None failed"} />
+        <Stat label="Active keys" value={String(live.length)} note={expiring ? `${expiring} expiring soon` : undefined} />
       </div>
 
-      {billingReady && plan === "free" && (
-        <div className="mt-6 rounded-sm border border-[var(--accent)] bg-[var(--bg-elev)] p-6">
-          <h2 className="font-display text-sm text-[var(--accent)]">Upgrade to Pro</h2>
-          <p className="mt-2 text-sm text-[var(--text-dim)]">
-            Higher sandbox limits, longer checkpoint retention, priority
-            support.
-          </p>
-          <CheckoutButton />
-        </div>
+      {requests === 0 && (
+        <Panel title="Make your first call">
+          <ol className="list-decimal pl-5 text-sm space-y-1">
+            <li>
+              <Link href="/dashboard/api-keys" className="underline underline-offset-4">
+                Create an API key
+              </Link>
+            </li>
+            <li>Install the SDK: pip install baseconsole</li>
+            <li>Store and read back a value:</li>
+          </ol>
+          <pre className="mt-3 overflow-x-auto rounded-sm bg-[var(--terminal-bg)] p-4 text-xs text-[var(--terminal-text)]">{`import os
+from baseconsole import BaseConsole
+
+bc = BaseConsole("https://app.baseconsole.dev/api", api_key=os.environ["BASECONSOLE_API_KEY"])
+notes = bc.memory("my-agent")
+notes.set("goal", "ship it")
+print(notes.get("goal").value)`}</pre>
+        </Panel>
       )}
-    </AppShell>
+
+      <Panel title="Requests per day">
+        <BarChart label="Requests per day" data={days.map((d) => ({ day: d.day, value: d.requests, text: `${d.requests} requests` }))} />
+      </Panel>
+
+      <Panel title="Recent activity">
+        <Table head={["When", "What happened"]} rows={events.map((e) => [when(e.at), e.detail])} empty="Nothing yet." />
+      </Panel>
+    </>
   );
 }

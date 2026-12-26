@@ -1,21 +1,8 @@
 // Auth.js (NextAuth v5) configuration.
 //
-// Deliberately stateless for v1: sessions are JWT-encoded cookies, not
-// backed by a database. That means there is nowhere server-side to look
-// up "is this user on the Pro plan" except what we put in the token
-// itself. Everyone is on the free plan until the Stripe webhook can
-// persist plan state somewhere server-side; see
-// src/app/api/stripe/webhook/route.ts. Do that before taking payments.
-//
-// This is fine to ship, but it has a real limit: changing someone's
-// plan (a cancelled subscription, a manual upgrade) only takes effect
-// the next time they sign in, because nothing refreshes an existing
-// JWT mid-session. If that's not acceptable, the fix is a real data
-// store (Cloudflare D1 is the natural choice on this stack) backing a
-// database session strategy instead of JWT - that's a deliberate next
-// decision, not done here, because it changes the auth provider setup
-// and is worth deciding with real usage in front of you rather than
-// guessing now.
+// Sessions are JWT cookies. The token carries the GitHub account id, which
+// is what the database keys users by. Balances, plans and keys live in the
+// database (src/lib/console.ts), never in the token.
 import NextAuth from "next-auth";
 import GitHub from "next-auth/providers/github";
 
@@ -33,18 +20,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   // happened - so it's not a bad client ID/secret, it's this.
   trustHost: true,
   callbacks: {
-    async jwt({ token }) {
-      // Nothing a browser sends may set the plan: a signed-in user can
-      // call the session update endpoint with any values they like.
-      // Paid plans need server-side state written by the Stripe webhook.
-      token.plan ??= "free";
-      return token;
+    async jwt({ token, account }) {
+      // Set once, at sign-in, from what GitHub said. Without a database
+      // adapter, Auth.js would otherwise give a new random id each time.
+      if (account) token.uid = `${account.provider}:${account.providerAccountId}`;
+      // Sessions from before the console have no id: sign in again.
+      return token.uid ? token : null;
     },
     async session({ session, token }) {
-      session.user.plan = (token.plan as string) ?? "free";
-      session.user.stripeCustomerId = token.stripeCustomerId as
-        | string
-        | undefined;
+      session.user.id = token.uid as string;
       return session;
     },
   },
