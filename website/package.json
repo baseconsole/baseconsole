@@ -29,5 +29,8 @@
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "wrangler": "^4.160.1"
+  },
+  "overrides": {
+    "terser": "^5.51.4"
   }
 }
