@@ -11,6 +11,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/baseconsole/baseconsole/internal/apikeys"
+
 	"github.com/baseconsole/baseconsole/internal/guard"
 	"github.com/baseconsole/baseconsole/internal/memory"
 	"github.com/baseconsole/baseconsole/internal/sandbox"
@@ -25,6 +27,7 @@ type Server struct {
 	checkpoints *timetravel.Store
 	mux         *http.ServeMux
 	apiKey      string
+	keys        *apikeys.Store
 }
 
 func NewServer(driver sandbox.Driver, reg *sandbox.Registry, mem *memory.Store, g *guard.Guard, checkpoints *timetravel.Store) *Server {
@@ -33,11 +36,13 @@ func NewServer(driver sandbox.Driver, reg *sandbox.Registry, mem *memory.Store, 
 	s.routesMemory()
 	s.routesBudget()
 	s.routeCheckpoints()
+	s.routesKeys()
 	return s
 }
 
-// SetAPIKey turns on bearer-token auth for every /v1/... route. Leave
-// it unset (the default) to run with no auth at all, appropriate only
+// SetAPIKey sets the admin key and turns on bearer-token auth for every
+// /v1/... route. Leave it unset, with no issued keys, to run with no auth
+// at all, appropriate only
 // for local development or a network-isolated host. /healthz and the
 // dashboard's static assets are never gated by it, so health checks
 // and the page shell itself work before anyone has a key; the
@@ -47,9 +52,13 @@ func (s *Server) SetAPIKey(key string) {
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if s.apiKey != "" && strings.HasPrefix(r.URL.Path, "/v1/") {
-		requireAuth(s.apiKey, s.mux).ServeHTTP(w, r)
-		return
+	if strings.HasPrefix(r.URL.Path, "/v1/") {
+		p, err := s.authenticate(r)
+		if err != nil {
+			writeError(w, http.StatusUnauthorized, err)
+			return
+		}
+		r = withPrincipal(r, p)
 	}
 	s.mux.ServeHTTP(w, r)
 }
@@ -83,6 +92,11 @@ func (s *Server) handleCreate(w http.ResponseWriter, r *http.Request) {
 	if r.Body != nil {
 		_ = json.NewDecoder(r.Body).Decode(&req) // empty body is a valid "use defaults" request
 	}
+	caller := callerOf(r)
+	if req.AllowNetwork && !caller.allowNetwork {
+		writeError(w, http.StatusForbidden, errNetworkNotAllowed)
+		return
+	}
 	spec := sandbox.Spec{
 		Image:         req.Image,
 		AllowNetwork:  req.AllowNetwork,
@@ -95,31 +109,37 @@ func (s *Server) handleCreate(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, err)
 		return
 	}
+	sb.Owner = caller.tenant
 	s.reg.Put(sb)
 	s.guard.Register(sb.ID, spec.MaxBudgetUSD)
 	writeJSON(w, http.StatusCreated, sb)
 }
 
 func (s *Server) handleList(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, s.reg.List())
+	tenant := callerOf(r).tenant
+	owned := []*sandbox.Sandbox{}
+	for _, sb := range s.reg.List() {
+		if sb.Owner == tenant {
+			owned = append(owned, sb)
+		}
+	}
+	writeJSON(w, http.StatusOK, owned)
 }
 
 func (s *Server) handleGet(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
-	sb, ok := s.reg.Get(id)
+	sb, ok := s.ownedSandbox(w, r)
 	if !ok {
-		writeError(w, http.StatusNotFound, sandbox.ErrNotFound)
 		return
 	}
 	writeJSON(w, http.StatusOK, sb)
 }
 
 func (s *Server) handleDelete(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
-	if _, ok := s.reg.Get(id); !ok {
-		writeError(w, http.StatusNotFound, sandbox.ErrNotFound)
+	sb, ok := s.ownedSandbox(w, r)
+	if !ok {
 		return
 	}
+	id := sb.ID
 	if err := s.driver.Destroy(r.Context(), id); err != nil {
 		writeError(w, http.StatusInternalServerError, err)
 		return
@@ -136,11 +156,11 @@ type execRequest struct {
 }
 
 func (s *Server) handleExec(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
-	if _, ok := s.reg.Get(id); !ok {
-		writeError(w, http.StatusNotFound, sandbox.ErrNotFound)
+	sb, ok := s.ownedSandbox(w, r)
+	if !ok {
 		return
 	}
+	id := sb.ID
 	if err := s.guard.Allow(id); err != nil {
 		writeError(w, http.StatusPaymentRequired, err)
 		return

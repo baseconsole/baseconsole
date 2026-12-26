@@ -23,12 +23,16 @@ type setMemoryRequest struct {
 }
 
 func (s *Server) handleMemorySet(w http.ResponseWriter, r *http.Request) {
+	ns, ok := s.memoryNamespace(w, r)
+	if !ok {
+		return
+	}
 	var req setMemoryRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
-	entry, err := s.mem.Set(r.PathValue("namespace"), r.PathValue("key"), req.Value)
+	entry, err := s.mem.Set(ns, r.PathValue("key"), req.Value)
 	if err != nil {
 		status := http.StatusInternalServerError
 		if errors.Is(err, memory.ErrInvalidNamespace) {
@@ -41,7 +45,11 @@ func (s *Server) handleMemorySet(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleMemoryGet(w http.ResponseWriter, r *http.Request) {
-	entry, err := s.mem.Get(r.PathValue("namespace"), r.PathValue("key"))
+	ns, ok := s.memoryNamespace(w, r)
+	if !ok {
+		return
+	}
+	entry, err := s.mem.Get(ns, r.PathValue("key"))
 	if err != nil {
 		writeMemErr(w, err)
 		return
@@ -50,7 +58,11 @@ func (s *Server) handleMemoryGet(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleMemoryHistory(w http.ResponseWriter, r *http.Request) {
-	entries, err := s.mem.History(r.PathValue("namespace"), r.PathValue("key"))
+	ns, ok := s.memoryNamespace(w, r)
+	if !ok {
+		return
+	}
+	entries, err := s.mem.History(ns, r.PathValue("key"))
 	if err != nil {
 		writeMemErr(w, err)
 		return
@@ -59,12 +71,16 @@ func (s *Server) handleMemoryHistory(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleMemoryGetVersion(w http.ResponseWriter, r *http.Request) {
+	ns, ok := s.memoryNamespace(w, r)
+	if !ok {
+		return
+	}
 	v, err := strconv.Atoi(r.PathValue("version"))
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
-	entry, err := s.mem.GetVersion(r.PathValue("namespace"), r.PathValue("key"), v)
+	entry, err := s.mem.GetVersion(ns, r.PathValue("key"), v)
 	if err != nil {
 		writeMemErr(w, err)
 		return
@@ -73,12 +89,16 @@ func (s *Server) handleMemoryGetVersion(w http.ResponseWriter, r *http.Request) 
 }
 
 func (s *Server) handleMemoryRollback(w http.ResponseWriter, r *http.Request) {
+	ns, ok := s.memoryNamespace(w, r)
+	if !ok {
+		return
+	}
 	v, err := strconv.Atoi(r.PathValue("version"))
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
-	entry, err := s.mem.Rollback(r.PathValue("namespace"), r.PathValue("key"), v)
+	entry, err := s.mem.Rollback(ns, r.PathValue("key"), v)
 	if err != nil {
 		writeMemErr(w, err)
 		return
@@ -87,7 +107,11 @@ func (s *Server) handleMemoryRollback(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleMemoryListKeys(w http.ResponseWriter, r *http.Request) {
-	keys := s.mem.ListKeys(r.PathValue("namespace"))
+	ns, ok := s.memoryNamespace(w, r)
+	if !ok {
+		return
+	}
+	keys := s.mem.ListKeys(ns)
 	writeJSON(w, http.StatusOK, keys)
 }
 

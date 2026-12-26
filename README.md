@@ -61,7 +61,8 @@ monorepo: the Go control-plane server, SDKs and the dashboard all live here.
 
 ```
 go build -o baseconsole-server ./cmd/server
-BASECONSOLE_ADDR=127.0.0.1:8080 BASECONSOLE_STATE_DIR=/tmp/baseconsole-sandboxes ./baseconsole-server
+export BASECONSOLE_API_KEY="$(openssl rand -hex 32)"   # the admin key; keep it
+BASECONSOLE_ADDR=127.0.0.1:8080 BASECONSOLE_STATE_DIR="$HOME/.baseconsole" ./baseconsole-server
 ```
 
 `BASECONSOLE_DRIVER` picks the sandbox backend: `bwrap` (the default,
@@ -138,6 +139,38 @@ sb.Destroy()
 
 All three are verified against a running server, not just written against
 the API shape on paper.
+
+## API keys
+
+`BASECONSOLE_API_KEY` is the admin key. With it you can issue a separate
+key for each customer, team or agent fleet:
+
+```
+curl -X POST http://localhost:8080/v1/admin/keys \
+  -H "Authorization: Bearer $BASECONSOLE_API_KEY" \
+  -d '{"tenant": "acme", "name": "ci"}'
+```
+
+The response contains the key once; the server stores only its hash, in
+`keys.json` inside the state directory. Pass it to any SDK as the API
+key. `GET /v1/admin/keys` lists keys, and
+`DELETE /v1/admin/keys/{id}` revokes one immediately.
+
+- Each tenant sees only its own sandboxes, memory namespaces and
+  checkpoints. Another tenant's IDs answer 404.
+- The admin key works in its own `default` tenant, which is also where
+  data created before keys existed lives.
+- Issued keys cannot give a sandbox network access unless they were
+  created with `"allow_network": true`.
+- Keep `BASECONSOLE_STATE_DIR` somewhere durable and private. The
+  default is under `/tmp`, which many hosts clear on reboot.
+- With no admin key and no key ever issued, the server runs without
+  authentication. Once a key exists, authentication stays on even if the
+  admin key is unset.
+
+**Not yet covered:** there are no per-tenant quotas on sandboxes, memory,
+disk or CPU, no rate limits, and all sandboxes share the host kernel.
+Do not treat this as enough to host mutually untrusted strangers.
 
 ## Isolation: what's real and what isn't yet
 

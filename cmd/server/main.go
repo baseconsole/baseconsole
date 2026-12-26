@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 
 	"github.com/baseconsole/baseconsole/internal/api"
+	"github.com/baseconsole/baseconsole/internal/apikeys"
 	"github.com/baseconsole/baseconsole/internal/guard"
 	"github.com/baseconsole/baseconsole/internal/memory"
 	"github.com/baseconsole/baseconsole/internal/sandbox"
@@ -53,12 +54,21 @@ func main() {
 
 	srv := api.NewServer(driver, reg, memStore, guard.New(), checkpoints)
 
+	keys, err := apikeys.Open(filepath.Join(stateDir, "keys.json"))
+	if err != nil {
+		log.Fatalf("open key store: %v", err)
+	}
+	srv.SetKeyStore(keys)
+
 	apiKey := os.Getenv("BASECONSOLE_API_KEY")
-	if apiKey == "" {
+	switch {
+	case apiKey != "":
+		srv.SetAPIKey(apiKey)
+	case !keys.Empty():
+		log.Println("WARNING: BASECONSOLE_API_KEY is not set. Issued keys still work, but none can be added or revoked.")
+	default:
 		log.Println("WARNING: BASECONSOLE_API_KEY is not set. Every /v1/... route is unauthenticated.")
 		log.Println("WARNING: fine for local dev on a trusted machine; never run this way on a network-reachable host.")
-	} else {
-		srv.SetAPIKey(apiKey)
 	}
 
 	dashboard, err := fs.Sub(web.DashboardFS, "dashboard")

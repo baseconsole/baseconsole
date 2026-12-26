@@ -177,9 +177,10 @@ func (s *Store) Fork(mem *memory.Store, checkpointID, destWorkDir string) (newNa
 
 // copyTree copies regular files and directories from src to dst.
 // Symlinks and other special files are skipped rather than followed or
-// reproduced, which matters only if a sandbox's working directory ever
-// contains them; ordinary agent tool output (text, small artifacts)
-// does not.
+// reproduced. src is writable by sandboxed code, which may be running
+// while the walk happens, so every file is opened through openBeneath:
+// swapping a file or a parent directory for a symlink between the walk
+// and the open must not make the host copy something outside src.
 func copyTree(src, dst string) error {
 	return filepath.WalkDir(src, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
@@ -196,16 +197,23 @@ func copyTree(src, dst string) error {
 		if !d.Type().IsRegular() {
 			return nil
 		}
-		return copyFile(path, target)
+		return copyFile(src, rel, target)
 	})
 }
 
-func copyFile(src, dst string) error {
-	in, err := os.Open(src)
+func copyFile(root, rel, dst string) error {
+	in, err := openBeneath(root, rel)
 	if err != nil {
 		return err
 	}
 	defer in.Close()
+	info, err := in.Stat()
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() {
+		return nil
+	}
 	if err := os.MkdirAll(filepath.Dir(dst), 0o700); err != nil {
 		return err
 	}

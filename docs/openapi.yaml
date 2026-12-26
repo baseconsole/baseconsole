@@ -46,6 +46,7 @@ tags:
   - name: budget
   - name: memory
   - name: checkpoints
+  - name: keys
 
 paths:
   /healthz:
@@ -451,18 +452,90 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
 
+  /v1/admin/keys:
+    post:
+      tags: [keys]
+      summary: Issue a key for a tenant (admin key only)
+      description: The key is returned once. Only its hash is stored.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateKeyRequest" }
+      responses:
+        "201":
+          description: The new key, including its secret
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/APIKey"
+                  - type: object
+                    properties:
+                      key: { type: string, description: The secret bearer token. }
+                    required: [key]
+        "400":
+          description: Invalid tenant name or request body
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: The caller is not using the admin key
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    get:
+      tags: [keys]
+      summary: List keys, revoked ones included, without secrets (admin key only)
+      responses:
+        "200":
+          description: All issued keys
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/APIKey" }
+        "403":
+          description: The caller is not using the admin key
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/admin/keys/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+        description: Key ID, e.g. key_3f9a1c0d7b2e4a11 (not the secret)
+    delete:
+      tags: [keys]
+      summary: Revoke a key (admin key only)
+      responses:
+        "204":
+          description: Revoked. The key stops working immediately.
+        "403":
+          description: The caller is not using the admin key
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          $ref: "#/components/responses/NotFound"
+
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       description: |
-        Only enforced on /v1/... routes, and only when the server was
-        started with BASECONSOLE_API_KEY set (SetAPIKey). /healthz and
-        the dashboard's static assets are never gated. If the server
-        has no key configured, every request succeeds unauthenticated -
-        there is no way for a client to detect this from the API alone
-        other than trying a request without a token.
+        Applies to /v1/... routes; /healthz and the dashboard's static
+        assets are never gated. Two kinds of token are accepted: the
+        admin key (BASECONSOLE_API_KEY), and keys the admin issues with
+        POST /v1/admin/keys. Each issued key belongs to a tenant and
+        sees only that tenant's sandboxes, memory and checkpoints; other
+        tenants' IDs answer 404. The admin key works in the "default"
+        tenant. With no admin key and no key ever issued, every request
+        succeeds unauthenticated.
 
   parameters:
     SandboxID:
@@ -516,6 +589,32 @@ components:
       required: [error]
       example: { error: "sandbox: not found" }
 
+    # --- Keys ---
+    CreateKeyRequest:
+      type: object
+      properties:
+        tenant:
+          type: string
+          pattern: "^[a-z0-9][a-z0-9_-]{0,63}$"
+          description: Whose data the key can see. "default" is reserved.
+        name: { type: string, description: A label, e.g. ci }
+        allow_network:
+          type: boolean
+          default: false
+          description: Whether this key may create or fork sandboxes with network access.
+      required: [tenant]
+
+    APIKey:
+      type: object
+      properties:
+        id: { type: string }
+        tenant: { type: string }
+        name: { type: string }
+        allow_network: { type: boolean }
+        created_at: { type: string, format: date-time }
+        revoked_at: { type: string, format: date-time }
+      required: [id, tenant, allow_network, created_at]
+
     # --- Sandbox / Exec: Go-default (capitalized) field names ---
     CreateSandboxRequest:
       type: object
@@ -523,7 +622,7 @@ components:
       properties:
         image:
           type: string
-          description: Rootfs path for the bwrap driver. Empty uses the driver's default.
+          description: Reserved. The bwrap driver currently ignores it.
         allow_network:
           type: boolean
           default: false

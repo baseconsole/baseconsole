@@ -74,6 +74,10 @@ type Sandbox struct {
 	Spec      Spec
 	Driver    string
 	CreatedAt time.Time
+
+	// Owner is the tenant that created the sandbox. Set by the API layer
+	// and never sent to clients.
+	Owner string `json:"-"`
 }
 
 // Driver creates, runs commands inside, and tears down sandboxes. Every

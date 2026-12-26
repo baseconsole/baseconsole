@@ -28,11 +28,11 @@ type createCheckpointRequest struct {
 }
 
 func (s *Server) handleCreateCheckpoint(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
-	if _, ok := s.reg.Get(id); !ok {
-		writeError(w, http.StatusNotFound, sandbox.ErrNotFound)
+	owned, ok := s.ownedSandbox(w, r)
+	if !ok {
 		return
 	}
+	id := owned.ID
 	wd, ok := s.driver.(workDirProvider)
 	if !ok {
 		writeError(w, http.StatusNotImplemented, errCheckpointUnsupported)
@@ -43,21 +43,25 @@ func (s *Server) handleCreateCheckpoint(w http.ResponseWriter, r *http.Request) 
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
-	cp, err := s.checkpoints.Create(s.mem, id, req.MemoryNamespace, wd.WorkDir(id))
+	namespace, err := scopedNamespace(callerOf(r).tenant, req.MemoryNamespace)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	cp, err := s.checkpoints.Create(s.mem, id, namespace, wd.WorkDir(id))
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, cp)
+	writeJSON(w, http.StatusCreated, publicCheckpoint(cp))
 }
 
 func (s *Server) handleGetCheckpoint(w http.ResponseWriter, r *http.Request) {
-	cp, err := s.checkpoints.Get(r.PathValue("id"))
-	if err != nil {
-		writeCheckpointErr(w, err)
+	cp, ok := s.ownedCheckpoint(w, r)
+	if !ok {
 		return
 	}
-	writeJSON(w, http.StatusOK, cp)
+	writeJSON(w, http.StatusOK, publicCheckpoint(cp))
 }
 
 type forkCheckpointRequest struct {
@@ -74,7 +78,11 @@ type forkCheckpointResponse struct {
 }
 
 func (s *Server) handleForkCheckpoint(w http.ResponseWriter, r *http.Request) {
-	checkpointID := r.PathValue("id")
+	cp, ok := s.ownedCheckpoint(w, r)
+	if !ok {
+		return
+	}
+	checkpointID := cp.ID
 	wd, ok := s.driver.(workDirProvider)
 	if !ok {
 		writeError(w, http.StatusNotImplemented, errCheckpointUnsupported)
@@ -85,6 +93,11 @@ func (s *Server) handleForkCheckpoint(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewDecoder(r.Body).Decode(&req)
 	}
 
+	caller := callerOf(r)
+	if req.AllowNetwork && !caller.allowNetwork {
+		writeError(w, http.StatusForbidden, errNetworkNotAllowed)
+		return
+	}
 	sb, err := s.driver.Create(r.Context(), sandbox.Spec{
 		AllowNetwork:  req.AllowNetwork,
 		MaxMemoryMB:   req.MaxMemoryMB,
@@ -105,11 +118,13 @@ func (s *Server) handleForkCheckpoint(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	sb.Owner = caller.tenant
+	_, publicNS := splitNamespace(namespace)
 	s.reg.Put(sb)
 	s.guard.Register(sb.ID, req.MaxBudgetUSD)
 	writeJSON(w, http.StatusCreated, forkCheckpointResponse{
 		Sandbox:         sb,
-		MemoryNamespace: namespace,
+		MemoryNamespace: publicNS,
 		ForkedFrom:      checkpointID,
 	})
 }

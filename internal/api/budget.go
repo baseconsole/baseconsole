@@ -15,6 +15,9 @@ func (s *Server) routesBudget() {
 }
 
 func (s *Server) handleBudgetStatus(w http.ResponseWriter, r *http.Request) {
+	if _, ok := s.ownedSandbox(w, r); !ok {
+		return
+	}
 	b, err := s.guard.Status(r.PathValue("id"))
 	if err != nil {
 		writeGuardErr(w, err)
@@ -29,6 +32,9 @@ type recordSpendRequest struct {
 }
 
 func (s *Server) handleRecordSpend(w http.ResponseWriter, r *http.Request) {
+	if _, ok := s.ownedSandbox(w, r); !ok {
+		return
+	}
 	var req recordSpendRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, err)
@@ -43,6 +49,9 @@ func (s *Server) handleRecordSpend(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleLedger(w http.ResponseWriter, r *http.Request) {
+	if _, ok := s.ownedSandbox(w, r); !ok {
+		return
+	}
 	entries, err := s.guard.Ledger(r.PathValue("id"))
 	if err != nil {
 		writeGuardErr(w, err)
@@ -52,6 +61,9 @@ func (s *Server) handleLedger(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleBudgetReset(w http.ResponseWriter, r *http.Request) {
+	if _, ok := s.ownedSandbox(w, r); !ok {
+		return
+	}
 	b, err := s.guard.Reset(r.PathValue("id"))
 	if err != nil {
 		writeGuardErr(w, err)
