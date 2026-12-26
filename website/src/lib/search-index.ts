@@ -9,6 +9,7 @@ export const SITE_COMMANDS: Command[] = [
   { label: "Create an API key", group: "Console", href: "/dashboard/api-keys", words: "token secret" },
   { label: "Connect a model provider", group: "Console", href: "/dashboard/providers", words: "openai together gpu gateway llm" },
   { label: "Set a budget for a key", group: "Console", href: "/dashboard/budgets", words: "limit spend cost" },
+  { label: "Get a Foundry key", group: "Console", href: "/dashboard/foundry", words: "evaluate sign release organisation team" },
   { label: "Home", group: "Page", href: "/" },
   { label: "Platform: what works today", group: "Page", href: "/platform", words: "features status hosted self-hosted models memory sandboxes" },
   { label: "Products", group: "Page", href: "/products" },

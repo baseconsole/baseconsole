@@ -6,7 +6,7 @@ import { BUTTON, INPUT, QUIET } from "./ui";
 
 // A new key exists only in the reply to the action that made it. It is kept
 // in this component's state and nowhere else.
-function Secret({ result }: { result: KeyResult }) {
+export function Secret({ result }: { result: KeyResult }) {
   const [copied, setCopied] = useState("");
   if (result.error) return <p className="mt-3 text-sm text-[var(--danger)]">{result.error}</p>;
   if (!result.key) return null;

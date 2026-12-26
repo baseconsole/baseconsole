@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { addProvider, removePrice, removeProvider, removeRunner, setBudget, setPrice, setRunner } from "@/lib/connections";
 import { createKey, deleteNamespace, listKeys, namespaces, revokeKey, rotateKey, setSpendLimit } from "@/lib/console";
 import { listProviders } from "@/lib/connections";
+import { createFoundryOrg } from "@/lib/foundry";
 import { requireUser } from "@/lib/session";
 
 // Every action finds the user from the session; ids from the form are only
@@ -21,6 +22,17 @@ export async function createKeyAction(_: KeyResult, form: FormData): Promise<Key
   const days = { "30": 30, "90": 90, "365": 365 }[field(form, "expiry")] ?? null;
   try {
     const key = await createKey(user.id, name, scope, days);
+    revalidatePath("/dashboard", "layout");
+    return { key };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Could not create the key." };
+  }
+}
+
+export async function createFoundryKeyAction(): Promise<KeyResult> {
+  const user = await requireUser();
+  try {
+    const key = await createFoundryOrg(user.id);
     revalidatePath("/dashboard", "layout");
     return { key };
   } catch (err) {

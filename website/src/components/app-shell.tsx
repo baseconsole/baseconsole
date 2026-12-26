@@ -21,6 +21,7 @@ const GROUPS: { title?: string; items: NavItem[] }[] = [
     { href: "/dashboard/providers", label: "Models", icon: "model" },
     { href: "/dashboard/memory", label: "Memory", icon: "memory" },
     { href: "/dashboard/compute", label: "Compute", icon: "compute" },
+    { href: "/dashboard/foundry", label: "Foundry", icon: "foundry" },
   ] },
   { title: "Monitor", items: [
     { href: "/dashboard/usage", label: "Usage", icon: "usage" },
