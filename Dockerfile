@@ -6,6 +6,7 @@ WORKDIR /src
 COPY go.mod ./
 COPY cmd ./cmd
 COPY internal ./internal
+COPY web ./web
 RUN CGO_ENABLED=0 go build -o /out/baseconsole-server ./cmd/server
 
 FROM debian:bookworm-slim
