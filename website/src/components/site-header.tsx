@@ -15,10 +15,10 @@ const NAV = [
 ];
 
 export function SiteHeader() {
-  // Mobile-only toggle. Below `md` the full nav (4 links + Foundry +
+  // Mobile-only toggle. Below `lg` the full nav (4 links + Foundry +
   // GitHub + Sign in) doesn't fit next to the logo - `justify-between`
   // just collapses to flex-start once there's no slack to distribute.
-  // This swaps in a hamburger button under `md` that opens a stacked
+  // This swaps in a hamburger button under `lg` that opens a stacked
   // menu with the same links, instead of trying to cram the same row
   // into a narrower space.
   const [open, setOpen] = useState(false);
@@ -27,7 +27,7 @@ export function SiteHeader() {
 
   return (
     <header className="bg-[var(--header-bg)] text-[var(--header-text)]">
-      <div className="flex items-center justify-between px-6 sm:px-8 py-4 max-w-6xl mx-auto w-full">
+      <div className="flex items-center justify-between gap-4 px-6 sm:px-8 py-4 max-w-6xl mx-auto w-full">
         <Link
           href="/"
           className="font-display text-base tracking-tight text-[var(--header-text)]"
@@ -36,7 +36,7 @@ export function SiteHeader() {
           base<span className="text-[var(--header-accent)]">console</span>
         </Link>
 
-        <nav className="hidden md:flex items-center gap-6 text-sm">
+        <nav className="hidden lg:flex items-center gap-4 xl:gap-6 text-sm">
           {NAV.map((item) => (
             <Link key={item.href} href={item.href} className="text-[var(--header-text-dim)] hover:text-[var(--header-text)]">
               {item.label}
@@ -50,7 +50,7 @@ export function SiteHeader() {
           </a>
           <a
             href="https://github.com/baseconsole/baseconsole"
-            className="text-[var(--header-text-dim)] hover:text-[var(--header-text)]"
+            className="hidden xl:inline text-[var(--header-text-dim)] hover:text-[var(--header-text)]"
           >
             GitHub
           </a>
@@ -64,7 +64,7 @@ export function SiteHeader() {
           </Link>
         </nav>
 
-        <div className="flex items-center gap-2 md:hidden">
+        <div className="flex items-center gap-2 lg:hidden">
           <CommandSearch commands={SITE_COMMANDS} compact className="h-9 w-9" />
           <PreferencesTrigger onClick={() => setPrefsOpen(true)} dark />
         <button
@@ -91,7 +91,7 @@ export function SiteHeader() {
       {open && (
         <nav
           id="mobile-nav"
-          className="md:hidden border-t border-[var(--header-border)] px-6 sm:px-8 py-4 flex flex-col gap-4 text-sm"
+          className="lg:hidden border-t border-[var(--header-border)] px-6 sm:px-8 py-4 flex flex-col gap-4 text-sm"
         >
           {NAV.map((item) => (
             <Link

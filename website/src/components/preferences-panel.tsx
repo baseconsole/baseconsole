@@ -93,7 +93,7 @@ export function PreferencesTrigger({
       title="Display preferences"
       className={
         dark
-          ? "flex h-8 w-8 items-center justify-center border border-[var(--header-border)] text-[var(--header-text-dim)] hover:text-[var(--header-text)]"
+          ? "flex h-9 w-9 lg:h-8 lg:w-8 items-center justify-center border border-[var(--header-border)] text-[var(--header-text-dim)] hover:text-[var(--header-text)]"
           : "flex h-8 w-8 items-center justify-center border border-[var(--border)] text-[var(--text-dim)] hover:text-[var(--text)] hover:border-[var(--border-strong)]"
       }
     >

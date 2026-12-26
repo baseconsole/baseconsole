@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 const COLUMNS = ["BaseConsole", "E2B", "Daytona", "Modal"];
 
 const ROWS: [string, ...string[]][] = [
-  ["Hosted service", "No hosted sandboxes yet. You run it yourself.", "Sandboxes.", "Sandboxes, including GPU.", "Sandboxes, serverless GPUs and model APIs."],
+  ["Hosted service", "Model gateway, versioned memory, API keys and budgets, using your own provider keys. No hosted sandboxes yet: you run those yourself.", "Sandboxes.", "Sandboxes, including GPU.", "Sandboxes, serverless GPUs and model APIs."],
   ["Self-hosting", "Yes, Apache-2.0. Linux with bubblewrap, no root or KVM.", "Yes, Apache-2.0 runtime. Needs KVM.", "Open-source repository archived on 3 October 2026. Bring your own cloud on Enterprise.", "None listed on its pricing page."],
   ["Isolation", "Linux namespaces, shared host kernel.", "A Firecracker microVM per sandbox.", "Containers by default. VM classes available.", "gVisor containers or microVMs."],
   ["vCPU per hour", "$0.035, planned and not on sale.", "$0.0504", "$0.0504", "$0.1419 per physical core (2 vCPU), sandbox rate."],
@@ -24,7 +24,7 @@ const CHOOSE: [string, string][] = [
   ["E2B", "You want hosted sandboxes with a microVM boundary for code you do not trust."],
   ["Daytona", "You want hosted, long-lived sandboxes, including Windows, macOS or GPU machines."],
   ["Modal", "You want sandboxes, GPUs and model APIs on one bill."],
-  ["BaseConsole", "You want a small control plane on your own Linux machine, with versioned memory, spend ceilings and checkpoint and fork in the same API."],
+  ["BaseConsole", "You want one key over your own model providers with monthly budgets and versioned memory, or a small sandbox server on your own Linux machine with checkpoint and fork."],
 ];
 
 const SOURCES: [string, string][] = [
@@ -48,7 +48,7 @@ export default function ComparePage() {
         </p>
 
         <div className="mt-12 overflow-x-auto">
-          <table className="stack w-full min-w-[52rem] text-sm border-collapse">
+          <table className="stack w-full min-w-[36rem] text-sm border-collapse">
             <thead>
               <tr className="border-b border-[var(--border)] text-left">
                 <th className="py-3 pr-4 font-normal"></th>
