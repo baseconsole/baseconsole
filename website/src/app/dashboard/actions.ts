@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { addProvider, removePrice, removeProvider, removeRunner, setBudget, setPrice, setRunner } from "@/lib/connections";
-import { createKey, deleteNamespace, revokeKey, rotateKey, setSpendLimit } from "@/lib/console";
+import { createKey, deleteNamespace, listKeys, namespaces, revokeKey, rotateKey, setSpendLimit } from "@/lib/console";
+import { listProviders } from "@/lib/connections";
 import { requireUser } from "@/lib/session";
 
 // Every action finds the user from the session; ids from the form are only
@@ -117,4 +118,19 @@ export async function removeRunnerAction() {
   const user = await requireUser();
   await removeRunner(user.id);
   revalidatePath("/dashboard", "layout");
+}
+
+/** The signed-in user's own things, so that search can find them by name. */
+export async function accountCommands() {
+  const user = await requireUser();
+  const [keys, providers, spaces] = await Promise.all([listKeys(user.id), listProviders(user.id), namespaces(user.id)]);
+  return [
+    ...keys.filter((k) => !k.revoked_at).map((k) => ({ label: k.name, group: "Your API key", href: "/dashboard/api-keys", words: k.prefix })),
+    ...providers.map((p) => ({ label: p.slug, group: "Your provider", href: "/dashboard/providers", words: p.base_url })),
+    ...spaces.map((n) => ({
+      label: n.namespace,
+      group: "Your memory",
+      href: `/dashboard/memory?ns=${encodeURIComponent(n.namespace)}`,
+    })),
+  ];
 }

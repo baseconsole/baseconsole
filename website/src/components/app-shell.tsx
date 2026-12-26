@@ -4,35 +4,41 @@ import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
+import { CommandSearch, type Command } from "./command-search";
 import { Icon, type IconName } from "./icons";
 import { PreferencesPanel, PreferencesTrigger, usePrefs } from "./preferences-panel";
+import { accountCommands } from "@/app/dashboard/actions";
+import { SITE_COMMANDS } from "@/lib/search-index";
 
 // Laid out the way IBM Cloud's console is: an icon for every page, related
 // pages grouped between dividers, and a menu button that folds the sidebar
 // down to the icons alone.
 type NavItem = { href: string; label: string; icon: IconName };
 
-const GROUPS: NavItem[][] = [
-  [{ href: "/dashboard", label: "Overview", icon: "overview" }],
-  [
-    { href: "/dashboard/api-keys", label: "API keys", icon: "key" },
+const GROUPS: { title?: string; items: NavItem[] }[] = [
+  { items: [{ href: "/dashboard", label: "Overview", icon: "overview" }] },
+  { title: "Build", items: [
     { href: "/dashboard/providers", label: "Models", icon: "model" },
     { href: "/dashboard/memory", label: "Memory", icon: "memory" },
     { href: "/dashboard/compute", label: "Compute", icon: "compute" },
-  ],
-  [
+  ] },
+  { title: "Monitor", items: [
     { href: "/dashboard/usage", label: "Usage", icon: "usage" },
     { href: "/dashboard/logs", label: "Logs", icon: "logs" },
     { href: "/dashboard/activity", label: "Activity", icon: "activity" },
-  ],
-  [
+  ] },
+  { title: "Manage", items: [
+    { href: "/dashboard/api-keys", label: "API keys", icon: "key" },
     { href: "/dashboard/budgets", label: "Budgets", icon: "budget" },
     { href: "/dashboard/credits", label: "Credits", icon: "credit" },
     { href: "/dashboard/limits", label: "Limits", icon: "limit" },
-  ],
+  ] },
 ];
 
-const NAV = GROUPS.flat();
+const COMMANDS: Command[] = [
+  ...GROUPS.flatMap((g) => g.items).map((i) => ({ label: i.label, group: "Console", href: i.href })),
+  ...SITE_COMMANDS.filter((c) => c.href !== "/dashboard"),
+];
 
 // Whether the sidebar is folded, remembered in this browser.
 const RAIL_KEY = "bc.rail";
@@ -98,9 +104,8 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const path = usePathname();
-  // On app.baseconsole.dev, "/" is the overview.
+  // On app. and platform.baseconsole.dev, "/" is the overview.
   const pathname = path === "/" ? "/dashboard" : path;
-  const crumb = NAV.find((item) => item.href === pathname)?.label ?? "Console";
   const [prefsOpen, setPrefsOpen] = useState(false);
   const { prefs, change } = usePrefs();
   const rail = useSyncExternalStore(subscribeRail, readRail, () => false);
@@ -118,11 +123,9 @@ export function AppShell({
   }
 
   return (
-    <div className="flex min-h-full flex-1 flex-col md:flex-row">
-      <aside
-        className={`shrink-0 flex flex-col border-b md:border-b-0 md:border-r border-[var(--border)] ${rail ? "md:w-12" : "md:w-[220px]"}`}
-      >
-        <div className="flex h-12 shrink-0 items-center bg-[var(--header-bg)] text-[var(--header-text)]">
+    <div className="flex min-h-full flex-1 flex-col">
+      <header className="app-shell-header sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 border-b border-[var(--header-border)] bg-[var(--header-bg)] pr-3 text-[var(--header-text)] md:gap-4 md:pr-4">
+        <div className="flex items-center md:w-[204px]">
           <button
             type="button"
             onClick={toggle}
@@ -134,15 +137,33 @@ export function AppShell({
           >
             <Icon name={menuOpen ? "close" : "menu"} size={20} />
           </button>
-          <Link href="/" className={`font-display text-sm ${folded}`}>
+          <Link href="/" className="font-display text-sm">
             base<span className="text-[var(--header-accent)]">console</span>
           </Link>
         </div>
-        <div id="console-nav" className={`${menuOpen ? "flex" : "hidden"} flex-1 flex-col md:flex`}>
+        <div className="flex min-w-0 flex-1 justify-end md:justify-center">
+          <CommandSearch commands={COMMANDS} load={accountCommands} compact={!wide} className={wide ? "w-full max-w-md" : ""} />
+        </div>
+        <Link
+          href="/dashboard/credits"
+          className="shrink-0 whitespace-nowrap border border-[var(--header-border)] px-2 py-1 text-xs text-[var(--header-text-dim)]"
+        >
+          <span className="hidden sm:inline">Credit: </span>
+          <span className="font-medium text-[var(--header-accent)]">{balance}</span>
+        </Link>
+      </header>
+      <div className="flex flex-1 flex-col md:flex-row">
+      <aside
+        className={`${menuOpen ? "flex" : "hidden md:flex"} shrink-0 flex-col border-b md:border-b-0 md:border-r border-[var(--border)] ${rail ? "md:w-12" : "md:w-[220px]"}`}
+      >
+        <div id="console-nav" className="flex flex-1 flex-col">
           <nav aria-label="Console" className="py-2">
             {GROUPS.map((group, i) => (
-              <div key={group[0].href} className={i > 0 ? "mt-2 border-t border-[var(--border)] pt-2" : ""}>
-                {group.map((item) => {
+              <div key={group.items[0].href} className={i > 0 ? "mt-2 border-t border-[var(--border)] pt-2" : ""}>
+                {group.title && (
+                  <div className={`px-[15px] pb-1 text-xs font-semibold text-[var(--text-faint)] ${folded}`}>{group.title}</div>
+                )}
+                {group.items.map((item) => {
                   const active = pathname === item.href;
                   return (
                     <Link
@@ -182,14 +203,7 @@ export function AppShell({
           </div>
         </div>
       </aside>
-      <div className="flex-1 min-w-0 flex flex-col">
-        <header className="app-shell-header h-12 shrink-0 flex items-center justify-between px-4 md:px-8 bg-[var(--header-bg)] text-[var(--header-text)]">
-          <span className="font-display text-sm text-[var(--header-text)]">{crumb}</span>
-          <span className="text-xs rounded-sm border border-[var(--header-border)] px-2 py-1 text-[var(--header-text-dim)]">
-            Credit: <span className="text-[var(--header-accent)] font-medium">{balance}</span>
-          </span>
-        </header>
-        <main className="app-shell-main flex-1 px-4 md:px-8 py-8 max-w-6xl w-full">{children}</main>
+      <main className="app-shell-main w-full min-w-0 max-w-6xl flex-1 px-4 py-8 md:px-8">{children}</main>
       </div>
       {prefsOpen && (
         <PreferencesPanel prefs={prefs} onChange={change} onClose={() => setPrefsOpen(false)} />

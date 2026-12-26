@@ -35,7 +35,7 @@ export function Table({ head, rows, empty }: { head: string[]; rows: React.React
   if (rows.length === 0) return <p className="text-sm text-[var(--text-dim)]">{empty}</p>;
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm">
+      <table className="stack w-full text-sm">
         <thead>
           <tr className="border-b border-[var(--border)] text-left text-xs text-[var(--text-dim)]">
             {head.map((h) => (
@@ -49,7 +49,7 @@ export function Table({ head, rows, empty }: { head: string[]; rows: React.React
           {rows.map((row, i) => (
             <tr key={i} className="border-b border-[var(--border)] last:border-0 align-top">
               {row.map((cell, j) => (
-                <td key={j} className="py-2 pr-3 last:pr-0">
+                <td key={j} data-label={head[j]} className="py-2 pr-3 last:pr-0">
                   {cell}
                 </td>
               ))}

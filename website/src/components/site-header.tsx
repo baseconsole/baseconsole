@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { CommandSearch } from "./command-search";
 import { PreferencesPanel, PreferencesTrigger, usePrefs } from "./preferences-panel";
+import { SITE_COMMANDS } from "@/lib/search-index";
 
 const NAV = [
   { href: "/platform", label: "Platform" },
@@ -52,6 +54,7 @@ export function SiteHeader() {
           >
             GitHub
           </a>
+          <CommandSearch commands={SITE_COMMANDS} compact />
           <PreferencesTrigger onClick={() => setPrefsOpen(true)} dark />
           <Link
             href="/login"
@@ -61,13 +64,16 @@ export function SiteHeader() {
           </Link>
         </nav>
 
+        <div className="flex items-center gap-2 md:hidden">
+          <CommandSearch commands={SITE_COMMANDS} compact className="h-9 w-9" />
+          <PreferencesTrigger onClick={() => setPrefsOpen(true)} dark />
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           aria-controls="mobile-nav"
           aria-label={open ? "Close menu" : "Open menu"}
-          className="md:hidden inline-flex h-9 w-9 items-center justify-center rounded-sm border border-[var(--header-border)] text-[var(--header-text-dim)]"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-sm border border-[var(--header-border)] text-[var(--header-text-dim)]"
         >
           {open ? (
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
@@ -79,6 +85,7 @@ export function SiteHeader() {
             </svg>
           )}
         </button>
+        </div>
       </div>
 
       {open && (

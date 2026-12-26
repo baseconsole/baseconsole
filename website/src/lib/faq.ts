@@ -1,3 +1,6 @@
+/** The anchor each question has on /faq, so search can link to it. */
+export const slug = (q: string) => q.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
 // Shown on /faq and repeated in its structured data.
 export const FAQ: { q: string; a: string }[] = [
   {

@@ -16,17 +16,28 @@
 //   1. Gate /dashboard (and anything else under it) behind sign-in.
 //      Pages and actions check the user again themselves (see
 //      src/lib/session.ts).
-//   2. Send the pages people sign in to on app.baseconsole.dev over to
-//      baseconsole.dev. The GitHub OAuth app has one callback address, on
-//      the main domain, so signing in on "app." fails. The hosted API
-//      (/api/v1) is not matched here and stays on either host.
+//   2. Keep signing in to one address (CONSOLE_ORIGIN). OAuth apps accept
+//      only the callback addresses registered with them, and the session
+//      cookie belongs to one host, so app. and platform. send their pages
+//      there. The hosted API (/api/v1) is not matched here and stays on
+//      every host. Set CONSOLE_ORIGIN to https://platform.baseconsole.dev
+//      once that host's callback is registered with GitHub.
 import { auth } from "@/lib/auth";
+import { consoleOrigin } from "@/lib/sign-in-options";
 
 export default auth((req) => {
-  if (req.nextUrl.hostname.startsWith("app.")) {
-    const path = req.nextUrl.pathname === "/" ? "/dashboard" : req.nextUrl.pathname;
-    return Response.redirect(new URL(path + req.nextUrl.search, "https://baseconsole.dev"), 307);
+  const host = req.nextUrl.hostname;
+  const home = new URL(consoleOrigin());
+  const { pathname, search } = req.nextUrl;
+  const subdomain = /^(app|platform)\./.test(host);
+  // When the console has its own host, the main domain's "/" stays the
+  // product page but signing in moves there.
+  const moved = home.hostname.startsWith("platform.") && host === home.hostname.slice("platform.".length) && pathname !== "/";
+  if (host !== home.hostname && (subdomain || moved)) {
+    const path = pathname === "/" ? "/dashboard" : pathname;
+    return Response.redirect(new URL(path + search, home), 307);
   }
+  if (subdomain && pathname === "/") return Response.redirect(new URL("/dashboard", req.url), 307);
 
   if (!req.auth && req.nextUrl.pathname.startsWith("/dashboard")) {
     const signInUrl = new URL("/login", req.url);
@@ -36,5 +47,5 @@ export default auth((req) => {
 });
 
 export const config = {
-  matcher: ["/", "/login", "/dashboard/:path*"],
+  matcher: ["/", "/login/:path*", "/dashboard/:path*"],
 };

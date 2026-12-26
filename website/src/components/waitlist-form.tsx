@@ -44,7 +44,7 @@ export function WaitlistForm() {
 
   return (
     <form onSubmit={handleSubmit} className="w-full max-w-md">
-      <div className="flex flex-col sm:flex-row gap-3">
+      <div className="flex flex-wrap gap-3">
         <label htmlFor="waitlist-email" className="sr-only">
           Email address
         </label>
@@ -55,12 +55,12 @@ export function WaitlistForm() {
           placeholder="you@company.com"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="flex-1 rounded-sm border border-[var(--border)] bg-[var(--bg-elev)] px-4 py-3 text-[var(--text)] placeholder:text-[var(--text-faint)] focus:outline-none focus:border-[var(--accent)]"
+          className="min-w-0 flex-[1_1_14rem] rounded-sm border border-[var(--border)] bg-[var(--bg-elev)] px-4 py-3 text-[var(--text)] placeholder:text-[var(--text-faint)] focus:outline-none focus:border-[var(--accent)]"
         />
         <button
           type="submit"
           disabled={status === "loading"}
-          className="rounded-sm bg-[var(--accent)] px-6 py-3 font-medium text-[var(--accent-ink)] hover:bg-[var(--accent-hover)] disabled:opacity-60"
+          className="flex-[1_0_auto] whitespace-nowrap rounded-sm bg-[var(--accent)] px-6 py-3 font-medium text-[var(--accent-ink)] hover:bg-[var(--accent-hover)] disabled:opacity-60"
         >
           {status === "loading" ? "Joining…" : "Join the waitlist"}
         </button>

@@ -66,7 +66,7 @@ export default function PlatformPage() {
           <section key={area.name} className={`mt-8 ${CARD}`}>
             <h2 className="font-medium text-lg">{area.name}</h2>
             <div className="mt-3 overflow-x-auto">
-              <table className="w-full min-w-[34rem] text-sm">
+              <table className="stack w-full min-w-[34rem] text-sm">
                 <thead>
                   <tr className="border-b border-[var(--border)] text-left text-xs text-[var(--text-dim)]">
                     <th className="py-2 pr-3 font-medium">What</th>
@@ -78,8 +78,8 @@ export default function PlatformPage() {
                   {area.rows.map((r) => (
                     <tr key={r.what} className="border-b border-[var(--border)] last:border-0 align-top">
                       <td className="py-2 pr-3">{r.what}</td>
-                      <td className={`py-2 pr-3 ${r.hosted === "Planned" ? "text-[var(--text-faint)]" : ""}`}>{r.hosted}</td>
-                      <td className={`py-2 ${r.self === "No" ? "text-[var(--text-faint)]" : ""}`}>{r.self}</td>
+                      <td data-label="Hosted" className={`py-2 pr-3 ${r.hosted === "Planned" ? "text-[var(--text-faint)]" : ""}`}>{r.hosted}</td>
+                      <td data-label="Self-hosted" className={`py-2 ${r.self === "No" ? "text-[var(--text-faint)]" : ""}`}>{r.self}</td>
                     </tr>
                   ))}
                 </tbody>

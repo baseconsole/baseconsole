@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { FAQ } from "@/lib/faq";
+import { FAQ, slug } from "@/lib/faq";
 
 export const metadata: Metadata = {
   title: "Questions about BaseConsole",
@@ -28,7 +28,7 @@ export default function FaqPage() {
         <h1 className="text-3xl font-semibold text-center">Questions</h1>
         <div className="mt-12 divide-y divide-[var(--border)] border-t border-b border-[var(--border)]">
           {FAQ.map(({ q, a }) => (
-            <section key={q} className="py-6">
+            <section key={q} id={slug(q)} className="py-6 scroll-mt-20">
               <h2 className="font-medium">{q}</h2>
               <p className="mt-2 text-sm text-[var(--text-dim)] leading-relaxed">{a}</p>
             </section>

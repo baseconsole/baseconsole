@@ -10,7 +10,8 @@ const securityHeaders = [
     key: "Content-Security-Policy",
     value:
       "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; " +
-      "form-action 'self' https://baseconsole.dev https://app.baseconsole.dev https://github.com",
+      "form-action 'self' https://baseconsole.dev https://app.baseconsole.dev https://platform.baseconsole.dev " +
+      "https://github.com https://accounts.google.com",
   },
 ];
 

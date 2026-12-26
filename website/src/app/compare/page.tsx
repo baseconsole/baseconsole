@@ -48,7 +48,7 @@ export default function ComparePage() {
         </p>
 
         <div className="mt-12 overflow-x-auto">
-          <table className="w-full min-w-[52rem] text-sm border-collapse">
+          <table className="stack w-full min-w-[52rem] text-sm border-collapse">
             <thead>
               <tr className="border-b border-[var(--border)] text-left">
                 <th className="py-3 pr-4 font-normal"></th>
@@ -62,7 +62,7 @@ export default function ComparePage() {
                 <tr key={label} className="align-top">
                   <th scope="row" className="py-3 pr-4 text-left font-normal text-[var(--text-faint)]">{label}</th>
                   {cells.map((cell, i) => (
-                    <td key={COLUMNS[i]} className="py-3 pr-4 w-[21%]">{cell}</td>
+                    <td key={COLUMNS[i]} data-label={COLUMNS[i]} className="py-3 pr-4 w-[21%]">{cell}</td>
                   ))}
                 </tr>
               ))}

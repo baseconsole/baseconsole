@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { ConsolePreview } from "@/components/console-preview";
 
 export const metadata = { alternates: { canonical: "/" } };
 
@@ -8,17 +9,23 @@ const SURFACES: { host: string; href: string; body: string; external?: boolean }
   {
     host: "baseconsole.dev",
     href: "/",
-    body: "product, pricing, docs - this page",
+    body: "Product, pricing and docs: this site",
+  },
+  {
+    host: "platform.baseconsole.dev",
+    href: "https://platform.baseconsole.dev",
+    body: "The hosted console: models, memory, keys, budgets and usage (preview)",
+    external: true,
   },
   {
     host: "app.baseconsole.dev",
-    href: "/login",
-    body: "the hosted console - models, memory, keys, budgets and usage (preview)",
+    href: "/developers#model-gateway",
+    body: "The hosted API your code calls",
   },
   {
     host: "foundry.baseconsole.dev",
     href: "https://foundry.baseconsole.dev",
-    body: "Foundry - eval gates, signed artifacts, promotion",
+    body: "Foundry: evaluation gates, signed artifacts and promotion",
     external: true,
   },
 ];
@@ -79,35 +86,40 @@ export default function Home() {
         <section className="max-w-5xl mx-auto px-6 sm:px-8 pt-20 pb-16">
           <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_1fr] gap-12 items-start">
             <div>
-              <h1 className="font-display text-3xl sm:text-4xl leading-tight">
+              <h1 className="text-balance font-display text-3xl sm:text-4xl leading-tight">
                 The control plane for
                 <br />
                 autonomous AI agents
               </h1>
               <p className="mt-6 text-base max-w-lg text-[var(--text-dim)] leading-relaxed">
-                Sandboxed execution, versioned memory, budget limits and
-                time-travel checkpoints - the infrastructure every serious
-                agent deployment needs and nobody wants to build twice.
+                One API for your models, spend limits on every key, memory you
+                can roll back and sandboxes on your own servers. Open source,
+                with a hosted preview.
               </p>
-              <div className="mt-8 flex flex-col items-start gap-4">
+              <div className="mt-8 flex flex-wrap items-center gap-3">
                 <Link
-                  href="/developers"
+                  href="/login"
                   className="inline-flex items-center rounded-sm bg-[var(--accent)] px-5 py-2.5 text-sm font-medium text-[var(--accent-ink)] hover:bg-[var(--accent-hover)]"
                 >
-                  Get started
+                  Open the console
                 </Link>
                 <Link
-                  href="/compare"
-                  className="text-sm text-[var(--text-dim)] hover:text-[var(--text)] underline underline-offset-4"
+                  href="/developers"
+                  className="inline-flex items-center border border-[var(--border-strong)] px-5 py-2.5 text-sm font-medium hover:bg-[var(--bg-elev)]"
                 >
-                  Open source, with a hosted preview. See how it compares with E2B, Daytona and Modal
+                  Run it yourself
                 </Link>
               </div>
+              <p className="mt-4 text-sm">
+                <Link href="/compare" className="text-[var(--text-dim)] underline underline-offset-4 hover:text-[var(--text)]">
+                  See how it compares with E2B, Daytona and Modal
+                </Link>
+              </p>
             </div>
 
             <div className="border border-[var(--border)] bg-[var(--bg-elev-2)]">
               <div className="px-4 py-2 border-b border-[var(--border)] text-xs text-[var(--text-faint)] font-display">
-                three surfaces, one account
+                Where to go
               </div>
               <div>
                 {SURFACES.map((s, i) => {
@@ -139,76 +151,11 @@ export default function Home() {
         </section>
 
         <section className="max-w-5xl mx-auto px-6 sm:px-8 pb-16">
-          <div className="browser-chrome">
-            <div className="chrome-bar">
-              <div className="chrome-dots">
-                <i /><i /><i />
-              </div>
-              <div className="chrome-url">
-                <b>https://</b>app.baseconsole.dev/sandboxes
-              </div>
-            </div>
-            <div className="grid grid-cols-[180px_1fr]" style={{ background: "var(--header-bg)", color: "var(--header-text)" }}>
-              <nav className="border-r border-[var(--header-border)] py-4 text-sm">
-                {["Sandboxes", "Memory", "Budgets", "Checkpoints", "API keys", "Settings"].map((item, i) => (
-                  <div
-                    key={item}
-                    className={`px-4 py-2 ${i === 0 ? "text-[var(--header-accent)]" : "text-[var(--header-text-dim)]"}`}
-                  >
-                    {item}
-                  </div>
-                ))}
-              </nav>
-              <div className="p-6">
-                <div className="flex items-center justify-between text-xs text-[var(--header-text-dim)]">
-                  <span>acme-corp / production</span>
-                  <span>amasuba-dev</span>
-                </div>
-                <div className="mt-6 grid grid-cols-3 gap-px bg-[var(--header-border)]">
-                  {[
-                    ["RUNNING", "38"],
-                    ["TODAY'S SPEND", "$214.60"],
-                    ["BREAKERS TRIPPED", "1"],
-                  ].map(([label, value]) => (
-                    <div key={label} style={{ background: "var(--header-bg)" }} className="p-4">
-                      <div className="text-[11px] text-[var(--header-text-dim)]">{label}</div>
-                      <div className="mt-1 font-display text-xl">{value}</div>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-6 border-t border-[var(--header-border)]">
-                  {[
-                    { id: "s-91f3", status: "ok", spend: "$3.80" },
-                    { id: "s-5c20", status: "tripped", spend: "$25.00" },
-                    { id: "s-2a71", status: "ok", spend: "$0.95" },
-                    { id: "s-b64d", status: "ok", spend: "$11.20" },
-                  ].map((row) => (
-                    <div
-                      key={row.id}
-                      className="flex items-center justify-between py-3 border-b border-[var(--header-border)] font-display text-sm"
-                    >
-                      <span>{row.id}</span>
-                      <span className="flex items-center gap-2 text-xs text-[var(--header-text-dim)]">
-                        <span
-                          className="h-1.5 w-1.5"
-                          style={{ background: row.status === "tripped" ? "var(--danger)" : "var(--success)" }}
-                        />
-                        {row.status === "tripped" ? "breaker tripped" : "running"}
-                        <span className="w-14 text-right">{row.spend}</span>
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-          <p className="mt-3 text-xs text-[var(--text-faint)]">
-            An illustration with sample data, not your account.
-          </p>
+          <ConsolePreview />
         </section>
 
         <section className="max-w-5xl mx-auto px-6 sm:px-8 py-16">
-          <h2 className="font-display text-lg text-[var(--text-faint)]">baseconsole.dev</h2>
+          <h2 className="font-display text-lg text-[var(--text-faint)]">What it does</h2>
           <div className="mt-6 divide-y divide-[var(--border)] border-t border-b border-[var(--border)]">
             {FEATURES.map((f) => (
               <div key={f.name} className="py-6 grid grid-cols-1 sm:grid-cols-[220px_1fr] gap-2 sm:gap-8">
@@ -256,7 +203,7 @@ export default function Home() {
             {SDKS.map((sdk) => (
               <div key={sdk.name} className="bg-[var(--bg-elev-2)] p-6">
                 <h3 className="font-display text-sm">{sdk.name}</h3>
-                <code className="mt-3 block text-xs bg-[var(--terminal-bg)] text-[var(--terminal-text-dim)] px-3 py-2 overflow-x-auto">
+                <code className="mt-3 block whitespace-pre-wrap break-all bg-[var(--terminal-bg)] px-3 py-2 text-xs text-[var(--terminal-text)]">
                   {sdk.install}
                 </code>
               </div>
@@ -269,10 +216,25 @@ export default function Home() {
           </p>
         </section>
 
+        <section className="max-w-5xl mx-auto px-6 sm:px-8 pb-16">
+          <div className="border border-[var(--border)] bg-[var(--bg-elev)] p-6">
+            <h2 className="font-display text-base">If you own the hardware</h2>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--text-dim)]">
+              Data centres, operators and GPU owners can run the open-source server beside their own model servers, and give each
+              customer one API with keys, token budgets and usage records. Prompts stay on the operator&apos;s network.
+            </p>
+            <p className="mt-3 text-sm">
+              <Link href="/platform" className="text-[var(--accent)] underline underline-offset-4">
+                See what works today
+              </Link>
+            </p>
+          </div>
+        </section>
+
         <section className="max-w-5xl mx-auto px-6 sm:px-8 py-16">
-          <h2 className="font-display text-lg text-[var(--text-faint)]">vs. rolling it yourself</h2>
+          <h2 className="font-display text-lg text-[var(--text-faint)]">Compared with building it yourself</h2>
           <div className="mt-8 overflow-x-auto">
-            <table className="w-full text-sm border-collapse">
+            <table className="stack w-full text-sm border-collapse">
               <thead>
                 <tr className="border-b border-[var(--border)] text-left">
                   <th className="py-3 font-normal text-[var(--text-faint)]"></th>
@@ -282,15 +244,16 @@ export default function Home() {
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
                 {[
+                  ["Model calls", "One API for every provider, with a budget per key", "A client per provider and your own metering"],
                   ["Sandbox isolation", "Namespaced per exec, out of the box", "Your own container/VM plumbing"],
                   ["Memory", "Versioned, queryable history", "A database schema you design and maintain"],
                   ["Cost control", "Per-sandbox budget breaker", "Custom metering code, often added after an incident"],
                   ["Recovery", "Checkpoint and fork in one call", "Manual snapshotting, if it exists at all"],
                 ].map(([row, ours, theirs]) => (
                   <tr key={row}>
-                    <td className="py-3 text-[var(--text-dim)]">{row}</td>
-                    <td className="py-3 font-medium">{ours}</td>
-                    <td className="py-3 text-[var(--text-faint)]">{theirs}</td>
+                    <th scope="row" className="py-3 text-left font-normal text-[var(--text-dim)]">{row}</th>
+                    <td data-label="BaseConsole" className="py-3 pr-3 font-medium">{ours}</td>
+                    <td data-label="Hand-rolled" className="py-3 text-[var(--text-faint)]">{theirs}</td>
                   </tr>
                 ))}
               </tbody>

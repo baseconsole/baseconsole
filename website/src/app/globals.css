@@ -26,15 +26,17 @@
  * of page theme, via the theme-invariant --header-* tokens below.
  */
 :root {
+  /* Native controls and scrollbars follow the theme. */
+  color-scheme: dark;
   --bg: #17181A;
   --bg-elev: #1F2123;
   --bg-elev-2: #26282B;
   --border: #34373A;
   --border-strong: #4B4F53;
 
-  --text: #ECEAE4;
-  --text-dim: #A8A9A6;
-  --text-faint: #717375;
+  --text: #F2F0EA;
+  --text-dim: #C3C4C0;
+  --text-faint: #9B9DA0;
 
   --accent: #E8A33D;
   --accent-hover: #F4B65A;
@@ -67,27 +69,29 @@
   --foreground: var(--text);
 }
 
-/* Paper - the light alternative. Warm, not Carbon's cool gray10. */
+/* Paper - the light alternative. Warm, not Carbon's cool gray10. Text is
+   kept near-black: every text colour here is at least 7:1 on the page. */
 :root[data-bg="g10"] {
-  --bg: #F2F0EB;
+  color-scheme: light;
+  --bg: #F4F3EF;
   --bg-elev: #FFFFFF;
-  --bg-elev-2: #E7E4DC;
-  --border: #D8D4C9;
-  --border-strong: #AFA996;
+  --bg-elev-2: #EBE8E1;
+  --border: #C9C4B6;
+  --border-strong: #827C6E;
 
-  --text: #1C1B19;
-  --text-dim: #52504A;
-  --text-faint: #7A776E;
+  --text: #11100E;
+  --text-dim: #2C2A25;
+  --text-faint: #4D4A42;
 
-  --accent: #A8650A;
-  --accent-hover: #8A5208;
+  --accent: #7F4A04;
+  --accent-hover: #633903;
   --accent-ink: #ffffff;
 
-  --success: #2F7A4F;
+  --success: #1D6440;
   --success-soft: #e3efe6;
-  --danger: #B3362B;
+  --danger: #9E261C;
   --danger-soft: #f6e6e4;
-  --warning: #A8650A;
+  --warning: #7F4A04;
   --warning-soft: #f3e6d2;
 }
 
@@ -191,47 +195,41 @@ code, pre, .font-mono {
 [data-density="compact"] .app-shell-header { padding-top: 8px; padding-bottom: 8px; }
 [data-density="compact"] .app-shell-main { padding-top: 16px; padding-bottom: 16px; }
 
-/* Browser-chrome framing: the same convention used in the product's
-   scrollytelling proof, now on the marketing site - a real desktop
-   view of the console, not an abstract illustration. Dark regardless
-   of page theme, like the masthead. */
-.browser-chrome {
-  border: 1px solid var(--header-border);
-  background: var(--header-bg);
+/* Code stays a dark terminal in every theme, scrollbar included. */
+pre, .terminal {
+  color-scheme: dark;
+  scrollbar-width: thin;
+  scrollbar-color: #5A5F64 transparent;
 }
-.browser-chrome .chrome-bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--header-border);
+
+/* On phones a table becomes one block per row, each value under its column
+   name, so nothing is cut off at the side. */
+@media (max-width: 640px) {
+  table.stack { min-width: 0 !important; }
+  table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  table.stack, table.stack tbody, table.stack tr, table.stack td, table.stack th[scope="row"] { display: block; width: 100% !important; }
+  table.stack tr { padding: 10px 0; }
+  table.stack td, table.stack th[scope="row"] { padding: 3px 0 !important; text-align: left; }
+  table.stack th[scope="row"] { font-weight: 600; color: var(--text); }
+  table.stack td[data-label]:not([data-label=""])::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.75rem;
+    color: var(--text-faint);
+  }
+
+  .app-shell-main form label { width: 100%; }
+  .app-shell-main form input:not([type="checkbox"], [type="radio"], [type="hidden"]),
+  .app-shell-main form select { width: 100%; }
 }
-.browser-chrome .chrome-dots {
-  display: flex;
-  gap: 6px;
-  flex: none;
+
+dialog.search {
+  margin: 8vh auto auto;
+  width: min(36rem, calc(100vw - 24px));
+  max-height: 80vh;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elev);
+  color: var(--text);
 }
-.browser-chrome .chrome-dots i {
-  width: 9px;
-  height: 9px;
-  background: var(--header-text-dim);
-  opacity: 0.35;
-  display: block;
-}
-.browser-chrome .chrome-url {
-  flex: 1;
-  background: var(--header-bg);
-  border: 1px solid var(--header-border);
-  color: var(--header-text-dim);
-  font-family: var(--font-mono), monospace;
-  font-size: 12px;
-  padding: 4px 10px;
-  text-align: center;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.browser-chrome .chrome-url b {
-  color: var(--header-text-faint, var(--header-text-dim));
-  font-weight: 400;
-}
+dialog.search::backdrop { background: rgb(0 0 0 / 0.55); }

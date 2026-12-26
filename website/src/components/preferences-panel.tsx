@@ -121,7 +121,7 @@ export function PreferencesPanel({
       <div
         role="dialog"
         aria-label="Display preferences"
-        className="fixed right-0 top-0 bottom-0 z-30 w-80 max-w-[90vw] overflow-y-auto bg-[var(--bg-elev)] border-l border-[var(--border)] p-5"
+        className="fixed right-0 top-0 bottom-0 z-30 w-80 max-w-[90vw] overflow-y-auto bg-[var(--bg-elev)] text-left text-[var(--text)] border-l border-[var(--border)] p-5"
       >
         <button
           type="button"
