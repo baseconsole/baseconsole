@@ -187,7 +187,7 @@ code, pre, .font-mono {
 /* Chrome density: tightens the paddings this stylesheet reaches
    directly (sidebar nav, header, main content) - matches the same
    scope Foundry Studio's density control covers today. */
-[data-density="compact"] .app-shell-nav-item { padding-top: 4px; padding-bottom: 4px; }
+[data-density="compact"] .app-shell-nav-item { height: 1.75rem; }
 [data-density="compact"] .app-shell-header { padding-top: 8px; padding-bottom: 8px; }
 [data-density="compact"] .app-shell-main { padding-top: 16px; padding-bottom: 16px; }
 
