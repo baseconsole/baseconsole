@@ -3,10 +3,9 @@
 // Deliberately stateless for v1: sessions are JWT-encoded cookies, not
 // backed by a database. That means there is nowhere server-side to look
 // up "is this user on the Pro plan" except what we put in the token
-// itself. The `stripeCustomerId` and `plan` fields below are set once,
-// right after a successful Stripe Checkout, via the `jwt` callback -
-// see src/app/api/stripe/webhook/route.ts for why that handler can't
-// finish the job alone (Stripe webhooks don't carry a browser session).
+// itself. Everyone is on the free plan until the Stripe webhook can
+// persist plan state somewhere server-side; see
+// src/app/api/stripe/webhook/route.ts. Do that before taking payments.
 //
 // This is fine to ship, but it has a real limit: changing someone's
 // plan (a cancelled subscription, a manual upgrade) only takes effect
@@ -34,15 +33,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   // happened - so it's not a bad client ID/secret, it's this.
   trustHost: true,
   callbacks: {
-    async jwt({ token, trigger, session }) {
-      // The checkout success page calls `update()` with the new plan
-      // right after Stripe redirects back - see
-      // src/app/dashboard/page.tsx and the checkout route's
-      // success_url. This is the only place plan state gets written.
-      if (trigger === "update" && session?.plan) {
-        token.plan = session.plan;
-        token.stripeCustomerId = session.stripeCustomerId;
-      }
+    async jwt({ token }) {
+      // Nothing a browser sends may set the plan: a signed-in user can
+      // call the session update endpoint with any values they like.
+      // Paid plans need server-side state written by the Stripe webhook.
       token.plan ??= "free";
       return token;
     },

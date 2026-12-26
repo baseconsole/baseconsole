@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { AppShell } from "@/components/app-shell";
 import { CheckoutButton } from "./checkout-button";
@@ -12,6 +13,8 @@ import { CheckoutButton } from "./checkout-button";
 // explicitly cached, which is what this route wants anyway.
 export default async function DashboardPage() {
   const session = await auth();
+  // Checked here as well as in middleware.ts, so one bypass is not enough.
+  if (!session?.user) redirect("/login");
   const plan = session?.user.plan ?? "free";
   // The upgrade card only appears once checkout can actually work.
   const billingReady = Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_PRICE_ID_PRO);

@@ -33,10 +33,8 @@ export async function POST(req: Request) {
     mode: "subscription",
     customer_email: session.user.email ?? undefined,
     line_items: [{ price: process.env.STRIPE_PRICE_ID_PRO!, quantity: 1 }],
-    // The dashboard page reads ?checkout=success and calls the
-    // client-side session `update()` to flip session.user.plan - see
-    // the note in src/lib/auth.ts on why that round trip exists
-    // instead of the webhook alone handling it.
+    // The redirect proves nothing about payment. Plan state has to come
+    // from the signed webhook (see src/lib/auth.ts).
     success_url: `${origin}/dashboard?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${origin}/pricing?checkout=cancelled`,
     metadata: { userId: session.user.email ?? "" },

@@ -35,7 +35,9 @@ import { NextResponse } from "next/server";
 // not one to default silently. This is a single notification email per
 // signup, nothing more.
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// A narrow character set on purpose: the address is put into the HTML of
+// the notification email, so no markup characters may get through.
+const EMAIL_RE = /^[a-z0-9._%+-]{1,64}@(?:[a-z0-9-]{1,63}\.){1,8}[a-z]{2,24}$/i;
 const NOTIFY_EMAIL = process.env.WAITLIST_NOTIFY_EMAIL || "baseconsole.dev@gmail.com";
 
 async function notifyWaitlistSignup(entry: { email: string; at: string }) {
@@ -72,7 +74,30 @@ async function notifyWaitlistSignup(entry: { email: string; at: string }) {
   }
 }
 
+// Cloudflare's per-address rate limit (see wrangler.toml). Absent in
+// `next dev`, where nothing is limited.
+async function overLimit(req: Request) {
+  try {
+    const { getCloudflareContext } = await import("@opennextjs/cloudflare");
+    const { env } = await getCloudflareContext({ async: true });
+    const limiter = (env as Record<string, unknown> | undefined)?.WAITLIST_LIMIT as
+      | { limit: (o: { key: string }) => Promise<{ success: boolean }> }
+      | undefined;
+    if (!limiter) return false;
+    const { success } = await limiter.limit({
+      key: req.headers.get("cf-connecting-ip") ?? "unknown",
+    });
+    return !success;
+  } catch {
+    return false;
+  }
+}
+
 export async function POST(req: Request) {
+  if (await overLimit(req)) {
+    return NextResponse.json({ error: "Too many attempts. Try again in a minute." }, { status: 429 });
+  }
+
   let email: unknown;
   try {
     const body = await req.json();
@@ -81,7 +106,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
 
-  if (typeof email !== "string" || !EMAIL_RE.test(email.trim())) {
+  if (typeof email !== "string" || email.length > 254 || !EMAIL_RE.test(email.trim())) {
     return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
   }
 
@@ -92,7 +117,10 @@ export async function POST(req: Request) {
     const { getCloudflareContext } = await import("@opennextjs/cloudflare");
     const { env } = await getCloudflareContext({ async: true });
     const kv = (env as Record<string, unknown> | undefined)?.WAITLIST_KV as
-      | { put: (key: string, value: string) => Promise<void> }
+      | {
+          get: (key: string) => Promise<string | null>;
+          put: (key: string, value: string) => Promise<void>;
+        }
       | undefined;
 
     if (!kv) {
@@ -101,6 +129,9 @@ export async function POST(req: Request) {
         { status: 503 }
       );
     }
+
+    // Already listed: say yes, but do not send another notification.
+    if (await kv.get(`waitlist:${normalized}`)) return NextResponse.json({ ok: true });
 
     await kv.put(`waitlist:${normalized}`, JSON.stringify(entry));
     await notifyWaitlistSignup(entry);
