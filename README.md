@@ -79,6 +79,28 @@ directly. Requires `bwrap` (bubblewrap) on PATH; it ships by default on
 most modern Linux distros, or install it with your package manager, e.g.
 `apt-get install bubblewrap`.
 
+### With Docker
+
+```
+export BASECONSOLE_API_KEY="$(openssl rand -hex 32)"   # the admin key; keep it
+docker run -d --name baseconsole -p 127.0.0.1:8080:8080 \
+  -e BASECONSOLE_API_KEY="$BASECONSOLE_API_KEY" \
+  -v baseconsole-data:/var/lib/baseconsole \
+  --security-opt seccomp=unconfined \
+  --security-opt apparmor=unconfined \
+  --security-opt systempaths=unconfined \
+  ghcr.io/baseconsole/server:latest
+```
+
+The three `--security-opt` flags are needed: with Docker's default
+settings the server starts, but every `exec` fails because bubblewrap
+cannot create its namespaces. They also switch off much of the
+protection Docker puts around the container, so a command that escapes
+its sandbox has an easier route to the host. Run only code you trust
+this way, preferably on a machine that holds nothing else of value.
+Some hosts, including Ubuntu 24.04, may also block unprivileged user
+namespaces until you allow them.
+
 ### API
 
 | Method | Path | Does |
