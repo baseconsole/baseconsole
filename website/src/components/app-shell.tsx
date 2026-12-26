@@ -16,11 +16,15 @@ import { PreferencesPanel, PreferencesTrigger, usePrefs } from "./preferences-pa
 const NAV: { href: string; label: string }[] = [
   { href: "/dashboard", label: "Overview" },
   { href: "/dashboard/api-keys", label: "API keys" },
+  { href: "/dashboard/providers", label: "Models" },
+  { href: "/dashboard/budgets", label: "Budgets" },
   { href: "/dashboard/usage", label: "Usage" },
   { href: "/dashboard/logs", label: "Logs" },
   { href: "/dashboard/memory", label: "Memory" },
+  { href: "/dashboard/compute", label: "Compute" },
   { href: "/dashboard/credits", label: "Credits" },
   { href: "/dashboard/limits", label: "Limits" },
+  { href: "/dashboard/activity", label: "Activity" },
 ];
 
 export function AppShell({

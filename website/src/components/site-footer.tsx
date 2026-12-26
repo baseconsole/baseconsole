@@ -4,6 +4,7 @@ const COLUMNS: { title: string; links: { href: string; label: string; external?:
   {
     title: "Product",
     links: [
+      { href: "/platform", label: "Platform" },
       { href: "/products", label: "Products" },
       { href: "/pricing", label: "Pricing" },
       { href: "/solutions", label: "Solutions" },
@@ -14,7 +15,7 @@ const COLUMNS: { title: string; links: { href: string; label: string; external?:
     title: "Resources",
     links: [
       { href: "/developers", label: "Quickstart" },
-      { href: "/compare", label: "BaseConsole vs E2B" },
+      { href: "/compare", label: "Comparison" },
       { href: "/faq", label: "Questions" },
       {
         href: "https://github.com/baseconsole/baseconsole/blob/main/docs/openapi.yaml",

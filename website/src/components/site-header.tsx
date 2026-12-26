@@ -5,6 +5,7 @@ import { useState } from "react";
 import { PreferencesPanel, PreferencesTrigger, usePrefs } from "./preferences-panel";
 
 const NAV = [
+  { href: "/platform", label: "Platform" },
   { href: "/products", label: "Product" },
   { href: "/developers", label: "Developers" },
   { href: "/solutions", label: "Solutions" },

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { addProvider, removePrice, removeProvider, removeRunner, setBudget, setPrice, setRunner } from "@/lib/connections";
 import { createKey, deleteNamespace, revokeKey, rotateKey, setSpendLimit } from "@/lib/console";
 import { requireUser } from "@/lib/session";
 
@@ -56,5 +57,64 @@ export async function deleteNamespaceAction(form: FormData) {
   const user = await requireUser();
   // Not trimmed: the name has to match exactly.
   await deleteNamespace(user.id, String(form.get("namespace") ?? ""));
+  revalidatePath("/dashboard", "layout");
+}
+
+export type FormResult = { error?: string; done?: string };
+
+/** Runs a change and reports its plain-language error to the form. */
+async function attempt(done: string, work: (userId: string) => Promise<unknown>): Promise<FormResult> {
+  const user = await requireUser();
+  try {
+    await work(user.id);
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "That did not work." };
+  }
+  revalidatePath("/dashboard", "layout");
+  return { done };
+}
+
+const amount = (form: FormData, name: string) => {
+  const raw = field(form, name);
+  return raw === "" ? null : Number(raw);
+};
+
+export async function addProviderAction(_: FormResult, form: FormData) {
+  return attempt("Provider connected.", (id) =>
+    addProvider(id, field(form, "slug").toLowerCase(), field(form, "url"), field(form, "key")),
+  );
+}
+
+export async function removeProviderAction(form: FormData) {
+  const user = await requireUser();
+  await removeProvider(user.id, field(form, "id"));
+  revalidatePath("/dashboard", "layout");
+}
+
+export async function setPriceAction(_: FormResult, form: FormData) {
+  return attempt("Price saved.", (id) =>
+    setPrice(id, field(form, "provider"), field(form, "model"), amount(form, "input") ?? NaN, amount(form, "output") ?? NaN),
+  );
+}
+
+export async function removePriceAction(form: FormData) {
+  const user = await requireUser();
+  await removePrice(user.id, field(form, "provider"), field(form, "model"));
+  revalidatePath("/dashboard", "layout");
+}
+
+export async function setBudgetAction(_: FormResult, form: FormData) {
+  return attempt("Budget saved.", (id) =>
+    setBudget(id, field(form, "key"), amount(form, "tokens"), amount(form, "dollars"), field(form, "models")),
+  );
+}
+
+export async function setRunnerAction(_: FormResult, form: FormData) {
+  return attempt("Server connected.", (id) => setRunner(id, field(form, "url"), field(form, "key")));
+}
+
+export async function removeRunnerAction() {
+  const user = await requireUser();
+  await removeRunner(user.id);
   revalidatePath("/dashboard", "layout");
 }

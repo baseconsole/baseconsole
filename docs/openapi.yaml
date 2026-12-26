@@ -47,6 +47,7 @@ tags:
   - name: memory
   - name: checkpoints
   - name: keys
+  - name: models
 
 paths:
   /healthz:
@@ -577,6 +578,75 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
 
+  /v1/models:
+    get:
+      tags: [models]
+      summary: Models of every configured provider, named "provider/model"
+      responses:
+        "200": { description: OpenAI-style model list }
+        "404": { description: The gateway is off (no BASECONSOLE_PROVIDERS_FILE) }
+  /v1/chat/completions:
+    post:
+      tags: [models]
+      summary: OpenAI-compatible chat completion, streaming or not
+      description: |
+        The body is passed to the provider named in "model" ("provider/model").
+        With a monthly token budget set and no max_tokens or
+        max_completion_tokens given, max_completion_tokens is set to 4096.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [model, messages]
+              properties:
+                model: { type: string }
+                messages: { type: array, items: { type: object } }
+                stream: { type: boolean }
+              additionalProperties: true
+      responses:
+        "200": { description: The provider's reply }
+        "402": { description: The monthly token budget does not cover the call }
+        "404": { description: Unknown provider, or the gateway is off }
+        "413": { description: Body over 4 MiB }
+        "502": { description: The provider could not be reached or refused the gateway }
+  /v1/embeddings:
+    post:
+      tags: [models]
+      summary: OpenAI-compatible embeddings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [model, input]
+              properties:
+                model: { type: string }
+              additionalProperties: true
+      responses:
+        "200": { description: The provider's reply }
+        "402": { description: The monthly token budget does not cover the call }
+        "404": { description: Unknown provider, or the gateway is off }
+  /v1/usage:
+    get:
+      tags: [models]
+      summary: The caller's model usage for a month
+      parameters:
+        - { name: month, in: query, required: false, schema: { type: string, example: "2026-12" } }
+      responses:
+        "200": { description: Requests and tokens by model }
+  /v1/admin/usage:
+    get:
+      tags: [models]
+      summary: Every tenant's model usage for a month (admin key only)
+      parameters:
+        - { name: month, in: query, required: false, schema: { type: string } }
+      responses:
+        "200": { description: Requests and tokens by tenant and model }
+        "403": { description: The caller is not using the admin key }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -678,6 +748,7 @@ components:
     Limits:
       type: object
       properties:
+        max_monthly_tokens: { type: integer, description: "Model tokens a month through the gateway; 0 for no cap" }
         max_sandboxes: { type: integer, default: 10 }
         max_concurrent_execs: { type: integer, default: 5 }
         requests_per_minute: { type: integer, default: 600 }

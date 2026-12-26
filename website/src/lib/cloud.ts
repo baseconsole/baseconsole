@@ -14,19 +14,32 @@ export type Database = {
   batch: (statements: Statement[]) => Promise<{ meta: { changes: number } }[]>;
 };
 
-type Env = {
+export type Env = {
   DB?: Database;
+  GATEWAY_KEY?: string;
+  ALLOW_INSECURE_UPSTREAMS?: string;
   API_LIMIT?: { limit: (o: { key: string }) => Promise<{ success: boolean }> };
 };
 
-export async function cloud() {
-  const { env, ctx } = await getCloudflareContext({ async: true });
-  const e = env as unknown as Env;
+export function fromEnv(env: unknown, later: (work: Promise<unknown>) => void) {
+  const e = env as Env;
   if (!e.DB) throw new Error("The DB binding is missing (see wrangler.toml)");
   return {
     db: e.DB,
     limiter: e.API_LIMIT,
+    // Encrypts stored provider and server keys. Features that need it say so
+    // plainly when it is missing.
+    secret: e.GATEWAY_KEY,
+    insecure: e.ALLOW_INSECURE_UPSTREAMS === "1",
     // Finishes bookkeeping after the response has been sent.
-    later: (work: Promise<unknown>) => ctx.waitUntil(work),
+    later,
   };
+}
+
+export type Cloud = ReturnType<typeof fromEnv>;
+
+/** The bindings, from inside Next (pages, actions and route handlers). */
+export async function cloud() {
+  const { env, ctx } = await getCloudflareContext({ async: true });
+  return fromEnv(env, (work) => ctx.waitUntil(work));
 }

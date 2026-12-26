@@ -1,11 +1,11 @@
 # BaseConsole
 
-> Open-source (Apache-2.0), self-hosted control plane for AI agents: sandboxed code execution, versioned agent memory, per-sandbox budget limits, and checkpoint/fork. Server in Go; SDKs for Python, Go and TypeScript.
+> Open-source (Apache-2.0) control plane for AI agents and model calls: a model gateway with budgets per key, versioned agent memory, sandboxed code execution, budget limits and checkpoint/fork. Server in Go; SDKs for Python, Go and TypeScript.
 
-Current status (26 December 2026): self-host only. There is no hosted cloud and nothing is on sale. The Python SDK is on PyPI (pip install baseconsole) and the TypeScript SDK is on npm (npm install @baseconsole/sdk); the Go SDK installs from GitHub.
+Current status (26 December 2026): self-host everything, or use the hosted preview for memory and the model gateway. Hosted sandboxes are not available, and nothing is on sale. The Python SDK is on PyPI (pip install baseconsole) and the TypeScript SDK is on npm (npm install @baseconsole/sdk); the Go SDK installs from GitHub.
 
 Good fit: developers who want to run their own agents' code on their own Linux machine, with memory, spend limits and fork in one API, without root or KVM.
-Not a fit: running hostile code from strangers (namespace isolation shares the host kernel), or teams that need a hosted service today.
+Not a fit: running hostile code from strangers (namespace isolation shares the host kernel), or teams that need hosted sandboxes or GPU capacity today.
 
 ## Quickstart
 
@@ -25,11 +25,20 @@ Python:
     print(sb.exec(["echo", "hello"]).stdout)
     sb.destroy()
 
+## Model gateway
+
+    from openai import OpenAI
+    client = OpenAI(base_url="https://app.baseconsole.dev/api/v1", api_key=BASECONSOLE_API_KEY)
+    client.chat.completions.create(model="PROVIDER/MODEL_ID", messages=[{"role": "user", "content": "Hello"}])
+
+Sign in at https://baseconsole.dev/login, connect a provider with your own key under Models, then create an API key.
+
 ## Pages
 
 - [Quickstart](https://baseconsole.dev/developers): install and first sandbox in Python, Go, TypeScript
+- [Platform](https://baseconsole.dev/platform): what is available hosted and self-hosted, and what is planned
 - [Product](https://baseconsole.dev/products): what each part does
-- [BaseConsole vs E2B](https://baseconsole.dev/compare): when to pick which
+- [BaseConsole compared with E2B, Daytona and Modal](https://baseconsole.dev/compare): when to pick which
 - [Questions](https://baseconsole.dev/faq): cost, hosting, isolation, install
 - [OpenAPI spec](https://github.com/baseconsole/baseconsole/blob/main/docs/openapi.yaml): every route
 - [Source](https://github.com/baseconsole/baseconsole)
@@ -40,10 +49,10 @@ Python:
 BaseConsole is an open-source control plane for AI agents. It runs commands in isolated sandboxes, keeps versioned agent memory, enforces a spend ceiling per sandbox, and can checkpoint a sandbox and fork it. It is written in Go, with SDKs for Python, Go and TypeScript.
 
 ### Is there a hosted version?
-Not yet. Today you run the server yourself on Linux. A hosted cloud is in development and you can join the waitlist on the pricing page.
+A preview: sign in with GitHub to use hosted versioned memory and a model gateway that calls your own model providers, with budgets per key. New accounts get $5 of credit; card top-ups are not open yet. Sandboxes run on your own server.
 
 ### What does it cost?
-The software is free under the Apache-2.0 licence; you pay for the servers you run it on. The hosted cloud is not on sale yet; its planned prices are $49 a month for Pro plus $0.035 per vCPU-hour and $0.011 per GiB-hour.
+The software is free under the Apache-2.0 licence; you pay for the servers you run it on. The hosted preview gives new accounts $5 of credit, charges nothing for model gateway calls and does not take payment yet. Planned paid prices are $49 a month for Pro plus $0.035 per vCPU-hour and $0.011 per GiB-hour for hosted sandboxes.
 
 ### How do I install it?
 Run the server from a clone of the GitHub repository, built with Go. Install the Python SDK with pip install baseconsole, the TypeScript SDK with npm install @baseconsole/sdk, and the Go SDK with go get.
@@ -55,8 +64,8 @@ Yes, on your own server. Set BASECONSOLE_API_KEY as the admin key, then issue a 
 The default driver uses bubblewrap to give each command its own Linux namespaces, with no network unless requested. It shares the host kernel, so it is weaker than a microVM. Do not use it to run hostile code from strangers on a machine that holds anything sensitive.
 
 ### Does the budget breaker measure what my LLM calls cost?
-No. Your agent or harness reports spend after each costly call, and BaseConsole enforces the ceiling against that ledger by refusing further commands once it is reached.
+For sandboxes, no: your agent reports spend and BaseConsole enforces the ceiling. For calls through the model gateway, yes: it counts the tokens your provider reports and enforces token budgets per key, and dollar budgets from the prices you enter.
 
-### How does it compare with E2B?
-E2B offers hosted sandboxes on Firecracker microVMs, with an open-source runtime you can also self-host on hosts with KVM. BaseConsole is self-hosted only, uses namespace isolation that runs without root or KVM, and builds versioned memory, spend limits and fork into one API.
+### How does it compare with E2B, Daytona and Modal?
+E2B, Daytona and Modal sell hosted sandboxes today. E2B also has an open-source runtime for hosts with KVM, and Modal adds GPUs and model APIs. BaseConsole sandboxes run on your own servers, use namespace isolation that runs without root or KVM, and share one API with versioned memory, spend limits and fork.
 

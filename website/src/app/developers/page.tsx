@@ -66,6 +66,17 @@ curl -X PUT http://127.0.0.1:8080/v1/admin/tenants/acme/limits \\
   -H "Authorization: Bearer $BASECONSOLE_API_KEY" \\
   -d '{"max_sandboxes": 50, "requests_per_minute": 3000}'`;
 
+const GATEWAY = `pip install openai
+
+from openai import OpenAI
+
+client = OpenAI(base_url="https://app.baseconsole.dev/api/v1", api_key=BASECONSOLE_API_KEY)
+reply = client.chat.completions.create(
+    model="PROVIDER/MODEL_ID",
+    messages=[{"role": "user", "content": "Hello"}],
+)
+print(reply.choices[0].message.content)`;
+
 const PRE = "text-xs bg-[var(--terminal-bg)] text-[var(--terminal-text)] rounded-sm p-4 overflow-x-auto";
 const CARD = "rounded-sm border border-[var(--border)] bg-[var(--bg-elev)] p-6";
 
@@ -114,6 +125,19 @@ export default function DevelopersPage() {
         </p>
         <div className={`mt-4 ${CARD}`}>
           <pre className={PRE}><code>{KEYS}</code></pre>
+        </div>
+
+        <div id="model-gateway" className={`mt-12 ${CARD} scroll-mt-20`}>
+          <h2 className="font-medium">Call models through one API</h2>
+          <p className="mt-2 text-sm text-[var(--text-dim)]">
+            In the hosted console, connect a model provider with your own key under Models and create an API key. Any OpenAI client then
+            works. Name the model as your provider&apos;s short name, a slash and its model id. Set token or dollar budgets per key under
+            Budgets.
+          </p>
+          <pre className={`mt-4 ${PRE}`}><code>{GATEWAY}</code></pre>
+          <p className="mt-3 text-sm text-[var(--text-dim)]">
+            Self-hosted servers offer the same routes from a providers file; see the README.
+          </p>
         </div>
 
         <div id="api-reference" className={`mt-12 ${CARD} scroll-mt-20`}>

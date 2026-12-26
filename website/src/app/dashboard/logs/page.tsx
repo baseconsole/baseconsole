@@ -11,7 +11,7 @@ export default async function Logs({ searchParams }: { searchParams: Promise<{ s
 
   return (
     <>
-      <Heading title="Logs" note="Your last 100 matching requests, kept for 30 days. Stored values are never written to the log." />
+      <Heading title="Logs" note="Your last 100 matching requests, kept for 30 days. Stored values, prompts and replies are never written to the log." />
       <form className="flex flex-wrap gap-3">
         <select name="show" defaultValue={errors ? "errors" : "all"} className={INPUT} aria-label="Status">
           <option value="all">All requests</option>
@@ -31,7 +31,7 @@ export default async function Logs({ searchParams }: { searchParams: Promise<{ s
       </form>
       <Panel>
         <Table
-          head={["Time", "Status", "Operation", "Namespace", "Key", "Took", "Cost"]}
+          head={["Time", "Status", "Operation", "Target", "Key", "Tokens in / out", "Took", "Cost"]}
           empty="No requests match."
           rows={log.map((r) => [
             <span key="t" className="whitespace-nowrap">{`${when(r.at)}:${r.at.slice(17, 19)}`}</span>,
@@ -41,6 +41,7 @@ export default async function Logs({ searchParams }: { searchParams: Promise<{ s
             r.op,
             r.namespace ?? "",
             r.prefix ? `${r.prefix}…` : "",
+            r.input_tokens === null ? "" : `${r.input_tokens} / ${r.output_tokens}`,
             `${r.ms} ms`,
             money(r.cost_micro, true),
           ])}

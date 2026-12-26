@@ -13,7 +13,7 @@ const SURFACES: { host: string; href: string; body: string; external?: boolean }
   {
     host: "app.baseconsole.dev",
     href: "/login",
-    body: "the hosted console - sign-in works, hosted features are in development",
+    body: "the hosted console - models, memory, keys, budgets and usage (preview)",
   },
   {
     host: "foundry.baseconsole.dev",
@@ -24,6 +24,10 @@ const SURFACES: { host: string; href: string; body: string; external?: boolean }
 ];
 
 const FEATURES = [
+  {
+    name: "Model gateway",
+    body: "One OpenAI-compatible API over your own model providers or GPU servers. Token and dollar budgets for each key, allowed models, and usage you can download.",
+  },
   {
     name: "Real isolation",
     body: "Every exec runs inside its own Linux user, mount, pid, uts and ipc namespace via bubblewrap. It sees a read-only base system and its own private work directory, with no network unless the sandbox asks for it.",
@@ -96,7 +100,7 @@ export default function Home() {
                   href="/compare"
                   className="text-sm text-[var(--text-dim)] hover:text-[var(--text)] underline underline-offset-4"
                 >
-                  Open source and self-hosted. See how it compares with E2B
+                  Open source, with a hosted preview. See how it compares with E2B, Daytona and Modal
                 </Link>
               </div>
             </div>
@@ -199,7 +203,7 @@ export default function Home() {
             </div>
           </div>
           <p className="mt-3 text-xs text-[var(--text-faint)]">
-            Design preview of the hosted console, with sample data. It is not live yet.
+            An illustration with sample data, not your account.
           </p>
         </section>
 

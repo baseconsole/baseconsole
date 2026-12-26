@@ -6,11 +6,11 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     "q": "Is there a hosted version?",
-    "a": "Not yet. Today you run the server yourself on Linux. A hosted cloud is in development and you can join the waitlist on the pricing page."
+    "a": "A preview: sign in with GitHub to use hosted versioned memory and a model gateway that calls your own model providers, with budgets per key. New accounts get $5 of credit; card top-ups are not open yet. Sandboxes run on your own server."
   },
   {
     "q": "What does it cost?",
-    "a": "The software is free under the Apache-2.0 licence; you pay for the servers you run it on. The hosted cloud is not on sale yet; its planned prices are $49 a month for Pro plus $0.035 per vCPU-hour and $0.011 per GiB-hour."
+    "a": "The software is free under the Apache-2.0 licence; you pay for the servers you run it on. The hosted preview gives new accounts $5 of credit, charges nothing for model gateway calls and does not take payment yet. Planned paid prices are $49 a month for Pro plus $0.035 per vCPU-hour and $0.011 per GiB-hour for hosted sandboxes."
   },
   {
     "q": "How do I install it?",
@@ -26,10 +26,10 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     "q": "Does the budget breaker measure what my LLM calls cost?",
-    "a": "No. Your agent or harness reports spend after each costly call, and BaseConsole enforces the ceiling against that ledger by refusing further commands once it is reached."
+    "a": "For sandboxes, no: your agent reports spend and BaseConsole enforces the ceiling. For calls through the model gateway, yes: it counts the tokens your provider reports and enforces token budgets per key, and dollar budgets from the prices you enter."
   },
   {
-    "q": "How does it compare with E2B?",
-    "a": "E2B offers hosted sandboxes on Firecracker microVMs, with an open-source runtime you can also self-host on hosts with KVM. BaseConsole is self-hosted only, uses namespace isolation that runs without root or KVM, and builds versioned memory, spend limits and fork into one API."
+    "q": "How does it compare with E2B, Daytona and Modal?",
+    "a": "E2B, Daytona and Modal sell hosted sandboxes today. E2B also has an open-source runtime for hosts with KVM, and Modal adds GPUs and model APIs. BaseConsole sandboxes run on your own servers, use namespace isolation that runs without root or KVM, and share one API with versioned memory, spend limits and fork."
   }
 ];

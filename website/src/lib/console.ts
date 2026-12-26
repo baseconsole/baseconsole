@@ -73,7 +73,7 @@ export async function listKeys(userId: string) {
   return results;
 }
 
-async function record(userId: string, kind: string, detail: string) {
+export async function record(userId: string, kind: string, detail: string) {
   const { db } = await cloud();
   await db.prepare("INSERT INTO events (user_id, at, kind, detail) VALUES (?, ?, ?, ?)").bind(userId, now(), kind, detail).run();
 }
@@ -87,7 +87,7 @@ export async function listEvents(userId: string, limit = 20) {
   return results;
 }
 
-export async function createKey(userId: string, name: string, scope: "full" | "read", days: number | null) {
+export async function createKey(userId: string, name: string, scope: "full" | "read", days: number | null, budgetId: string | null = null) {
   const { db } = await cloud();
   const active = await db
     .prepare("SELECT COUNT(*) AS n FROM api_keys WHERE user_id = ? AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?)")
@@ -100,8 +100,8 @@ export async function createKey(userId: string, name: string, scope: "full" | "r
   const prefix = key.slice(0, 16);
   const expires = days ? new Date(Date.now() + days * 86_400_000).toISOString() : null;
   await db
-    .prepare("INSERT INTO api_keys (id, user_id, name, prefix, hash, scope, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-    .bind(crypto.randomUUID(), userId, name, prefix, await sha256(key), scope, now(), expires)
+    .prepare("INSERT INTO api_keys (id, user_id, name, prefix, hash, scope, created_at, expires_at, budget_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .bind(crypto.randomUUID(), userId, name, prefix, await sha256(key), scope, now(), expires, budgetId)
     .run();
   await record(userId, "key.created", `Created key "${name}" (${prefix}…)`);
   return key;
@@ -120,12 +120,12 @@ export async function revokeKey(userId: string, id: string) {
 export async function rotateKey(userId: string, id: string) {
   const { db } = await cloud();
   const old = await db
-    .prepare("SELECT name, prefix, scope, expires_at FROM api_keys WHERE id = ? AND user_id = ? AND revoked_at IS NULL")
+    .prepare("SELECT name, prefix, scope, expires_at, budget_id FROM api_keys WHERE id = ? AND user_id = ? AND revoked_at IS NULL")
     .bind(id, userId)
-    .first<{ name: string; prefix: string; scope: "full" | "read"; expires_at: string | null }>();
+    .first<{ name: string; prefix: string; scope: "full" | "read"; expires_at: string | null; budget_id: string | null }>();
   if (!old || (old.expires_at && old.expires_at <= now())) throw new Error("That key is no longer active.");
   const days = old.expires_at ? Math.max(1, Math.round((Date.parse(old.expires_at) - Date.now()) / 86_400_000)) : null;
-  const key = await createKey(userId, old.name, old.scope, days);
+  const key = await createKey(userId, old.name, old.scope, days, old.budget_id);
   const tomorrow = new Date(Date.now() + 86_400_000).toISOString();
   await db
     .prepare("UPDATE api_keys SET expires_at = CASE WHEN expires_at IS NULL OR expires_at > ?1 THEN ?1 ELSE expires_at END WHERE id = ?2 AND user_id = ?3")
@@ -170,6 +170,8 @@ export async function usageBy(userId: string, days: number, group: "key" | "op")
 }
 
 export type LogRow = {
+  input_tokens: number | null;
+  output_tokens: number | null;
   id: number;
   at: string;
   method: string;
@@ -185,7 +187,7 @@ export async function requestLog(userId: string, filter: { errors?: boolean; key
   const { db } = await cloud();
   const { results } = await db
     .prepare(
-      "SELECT l.id, l.at, l.method, l.op, l.namespace, l.status, l.ms, l.cost_micro, k.prefix FROM request_log l LEFT JOIN api_keys k ON k.id = l.key_id WHERE l.user_id = ?1 AND (?2 = 0 OR l.status >= 400) AND (?3 = '' OR l.key_id = ?3) ORDER BY l.id DESC LIMIT 100",
+      "SELECT l.id, l.at, l.method, l.op, l.namespace, l.status, l.ms, l.cost_micro, l.input_tokens, l.output_tokens, k.prefix FROM request_log l LEFT JOIN api_keys k ON k.id = l.key_id WHERE l.user_id = ?1 AND (?2 = 0 OR l.status >= 400) AND (?3 = '' OR l.key_id = ?3) ORDER BY l.id DESC LIMIT 100",
     )
     .bind(userId, filter.errors ? 1 : 0, filter.keyId ?? "")
     .all<LogRow>();

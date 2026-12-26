@@ -17,6 +17,7 @@ import (
 
 	"github.com/baseconsole/baseconsole/internal/api"
 	"github.com/baseconsole/baseconsole/internal/apikeys"
+	"github.com/baseconsole/baseconsole/internal/gateway"
 	"github.com/baseconsole/baseconsole/internal/guard"
 	"github.com/baseconsole/baseconsole/internal/memory"
 	"github.com/baseconsole/baseconsole/internal/quota"
@@ -68,6 +69,20 @@ func main() {
 		log.Fatalf("open tenant limits: %v", err)
 	}
 	srv.SetQuotas(quotas)
+
+	// The model gateway is on when a providers file is named.
+	if path := os.Getenv("BASECONSOLE_PROVIDERS_FILE"); path != "" {
+		providers, err := gateway.Load(path)
+		if err != nil {
+			log.Fatal(err)
+		}
+		usage, err := gateway.OpenUsage(filepath.Join(stateDir, "usage.json"))
+		if err != nil {
+			log.Fatal(err)
+		}
+		srv.SetGateway(gateway.New(providers, usage))
+		log.Printf("model gateway: %d provider(s)", len(providers))
+	}
 
 	apiKey := os.Getenv("BASECONSOLE_API_KEY")
 	switch {

@@ -24,6 +24,9 @@ type Limits struct {
 	MaxSandboxCPUPct    int `json:"max_sandbox_cpu_percent,omitempty"`
 	MaxCheckpoints      int `json:"max_checkpoints,omitempty"`
 	MaxStoredMemoryByte int `json:"max_stored_memory_bytes,omitempty"`
+	// MaxMonthlyTokens caps model tokens through the gateway in a calendar
+	// month (UTC). Zero, the default, sets no cap.
+	MaxMonthlyTokens int `json:"max_monthly_tokens,omitempty"`
 }
 
 // Defaults apply to every tenant that has no override.
@@ -45,6 +48,7 @@ func (l *Limits) fields() []*int {
 	return []*int{
 		&l.MaxSandboxes, &l.MaxConcurrentExecs, &l.RequestsPerMinute, &l.MaxExecSeconds,
 		&l.MaxSandboxMemoryMB, &l.MaxSandboxCPUPct, &l.MaxCheckpoints, &l.MaxStoredMemoryByte,
+		&l.MaxMonthlyTokens,
 	}
 }
 

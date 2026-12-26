@@ -32,6 +32,9 @@ monorepo: the Go control-plane server, SDKs and the dashboard all live here.
   real: every exec runs inside its own Linux user, mount, pid, uts and ipc
   namespace via [bubblewrap](https://github.com/containers/bubblewrap), with
   no network access unless a sandbox explicitly asks for it.
+- `internal/gateway` - an OpenAI-compatible gateway to your model providers
+  or GPU servers, with monthly token budgets per customer. See "Model
+  gateway" below.
 - `web/dashboard` - a small dependency-free dashboard (plain HTML/CSS/JS),
   embedded into the server binary and served at `/`. Create sandboxes, run
   commands in them, see output, destroy them, from a browser.
@@ -214,6 +217,7 @@ Every issued key's tenant is limited. These are the defaults:
 | `max_sandbox_cpu_percent` | 100 |
 | `max_checkpoints` | 20 |
 | `max_stored_memory_bytes` | 64 MiB |
+| `max_monthly_tokens` (model gateway) | no cap |
 
 Change them for one tenant with the admin key. Send only the fields you
 want to differ from the default; each call replaces the earlier ones.
@@ -226,13 +230,47 @@ curl -X PUT http://localhost:8080/v1/admin/tenants/acme/limits \
 
 `GET` on the same path returns the limits in force and current usage.
 The admin key is not limited. For every caller, a request body is capped
-at 1 MiB and each of stdout and stderr at 4 MiB.
+at 1 MiB (4 MiB for model calls) and each of stdout and stderr at 4 MiB.
 
 **Not covered:** disk used inside a sandbox or by checkpoint snapshots is
 not limited, so put the state directory on its own volume. Memory and CPU
 caps need a delegated cgroup; each exec reports whether they applied.
 All sandboxes share the host kernel. Do not treat this as enough to host
 mutually untrusted strangers.
+
+## Model gateway
+
+Name your providers in a file and the server answers OpenAI-compatible
+calls in front of them, using the same API keys as everything else. A
+provider can be a vendor or a model server on your own hardware (vLLM,
+for example). Keys are read from the environment, not from the file.
+
+```
+cat > providers.json <<'JSON'
+{"providers": [
+  {"name": "local", "base_url": "http://127.0.0.1:8000/v1"},
+  {"name": "vendor", "base_url": "https://api.example.com/v1", "api_key_env": "VENDOR_API_KEY"}
+]}
+JSON
+BASECONSOLE_PROVIDERS_FILE=providers.json ./baseconsole-server
+```
+
+Then point any OpenAI client at `http://localhost:8080/v1` with a
+BaseConsole key, and name models as `provider/model`, for example
+`local/llama-3.1-8b`. Served: `GET /v1/models`,
+`POST /v1/chat/completions` (streaming too) and `POST /v1/embeddings`.
+
+- Cap a customer's tokens per calendar month (UTC) with
+  `max_monthly_tokens` in their limits (see "Limits"). There is no cap
+  until you set one. A capped call first sets aside its input estimate and
+  largest possible reply (4096 output tokens if it names none), so calls
+  running side by side cannot overshoot together. A call that does not fit
+  answers 402.
+- `GET /v1/usage?month=2026-12` returns the caller's requests and tokens by
+  model; the admin key gets everyone's from `GET /v1/admin/usage`. Totals
+  are kept in `usage.json` in the state directory.
+- Prompts and replies are passed through and not stored.
+- Run one server per state directory: budgets are counted in one process.
 
 ## Isolation: what's real and what isn't yet
 

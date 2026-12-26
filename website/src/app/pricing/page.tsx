@@ -7,7 +7,7 @@ import { WaitlistForm } from "@/components/waitlist-form";
 export const metadata: Metadata = {
   title: "Pricing",
   description:
-    "BaseConsole is free and open source to self-host under Apache-2.0. A hosted cloud is planned at $49 a month plus usage and is not on sale yet.",
+    "BaseConsole is free and open source to self-host under Apache-2.0. The hosted preview takes no payment yet; a paid cloud is planned at $49 a month plus usage.",
   alternates: { canonical: "/pricing" },
 };
 
@@ -36,7 +36,7 @@ export default function PricingPage() {
       <main className="flex-1 max-w-4xl mx-auto w-full px-8 py-16">
         <h1 className="text-3xl font-semibold text-center">Pricing</h1>
         <p className="mt-3 text-center text-[var(--text-dim)]">
-          The software is free. A hosted version is in development and nothing is on sale yet.
+          The software is free. The hosted preview takes no payment, and nothing is on sale yet.
         </p>
         <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 gap-6">
           <div className={CARD}>
@@ -63,9 +63,13 @@ export default function PricingPage() {
             <p className="mt-2 text-sm text-[var(--text-dim)]">
               Planned Pro price, plus usage at {CLOUD_PRICES.vcpuHour} per vCPU-hour and{" "}
               {CLOUD_PRICES.gibHour} per GiB-hour. The hosted cloud is not on sale yet and nothing is
-              charged today.
+              charged today. The{" "}
+              <Link href="/platform" className="underline underline-offset-4">
+                hosted preview
+              </Link>{" "}
+              of memory and the model gateway is open now.
             </p>
-            <p className="mt-6 mb-4 text-sm">Leave your email to hear when it opens.</p>
+            <p className="mt-6 mb-4 text-sm">Leave your email to hear when paid plans open.</p>
             <WaitlistForm />
           </div>
         </div>

@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/baseconsole/baseconsole/internal/apikeys"
+	"github.com/baseconsole/baseconsole/internal/gateway"
 	"github.com/baseconsole/baseconsole/internal/quota"
 
 	"github.com/baseconsole/baseconsole/internal/guard"
@@ -30,6 +31,7 @@ type Server struct {
 	keys        *apikeys.Store
 	quotas      *quota.Manager
 	localOnly   bool
+	gateway     *gateway.Gateway
 }
 
 func NewServer(driver sandbox.Driver, reg *sandbox.Registry, mem *memory.Store, g *guard.Guard, checkpoints *timetravel.Store) *Server {
@@ -39,6 +41,7 @@ func NewServer(driver sandbox.Driver, reg *sandbox.Registry, mem *memory.Store, 
 	s.routesBudget()
 	s.routeCheckpoints()
 	s.routesKeys()
+	s.routesGateway()
 	return s
 }
 
@@ -66,7 +69,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		r = withPrincipal(r, p)
-		r.Body = http.MaxBytesReader(w, r.Body, maxRequestBytes)
+		limit := int64(maxRequestBytes)
+		if r.URL.Path == "/v1/chat/completions" || r.URL.Path == "/v1/embeddings" {
+			limit = gateway.MaxBody // long conversations and images
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, limit)
 		if !s.allowRequest(w, p) {
 			return
 		}

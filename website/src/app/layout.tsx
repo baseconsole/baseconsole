@@ -25,7 +25,7 @@ const codeMono = Martian_Mono({
 });
 
 const DESCRIPTION =
-  "Open-source, self-hosted control plane for AI agents: sandboxed code execution, versioned memory, budget limits and checkpoint/fork.";
+  "Open-source control plane for AI agents and model calls: a model gateway with budgets per key, versioned memory, sandboxed execution and checkpoint/fork.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://baseconsole.dev"),

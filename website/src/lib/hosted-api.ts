@@ -1,32 +1,22 @@
-// The hosted API: the same memory routes as a self-hosted baseconsole
-// server, so the Python, TypeScript and Go SDKs work unchanged.
+// The hosted API. Memory uses the same routes as a self-hosted baseconsole
+// server, so the Python, TypeScript and Go SDKs work unchanged. Model calls
+// are in gateway.ts and sandbox calls go to the caller's own server
+// (runner.ts).
 //
-// Each call is: find the key, apply the rate limit, take the price from the
+// Each memory call is: find the key, apply the rate limit, take the price from the
 // balance in one statement, do the work, give the money back if it failed,
 // then write the log line.
-import { cloud, type Database } from "./cloud";
+import { logStatements, Problem, readBody, reply, type Api, type Key } from "./api-common";
+import type { Cloud, Database } from "./cloud";
 import { month, now, sha256 } from "./console";
+import { gateway } from "./gateway";
 import { LIMITS, PRICE } from "./prices";
+import { runner } from "./runner";
 
 type Op = "memory.set" | "memory.get" | "memory.version" | "memory.history" | "memory.rollback" | "memory.list";
 type Call = { op: Op; namespace: string; key?: string; version?: number };
 
-class Problem extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
-
-const reply = (body: unknown, status = 200) =>
-  Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
-
 function route(method: string, parts: string[]): Call {
-  if (parts[0] === "sandboxes" || parts[0] === "checkpoints") {
-    throw new Problem(501, "Hosted sandboxes are not available yet. Run your own baseconsole server for sandboxes.");
-  }
   if (parts[0] !== "memory" || parts.length < 2) throw new Problem(404, "not found");
   const [, namespace, key, action, version] = parts;
   for (const name of [namespace, key]) {
@@ -85,24 +75,10 @@ async function find(db: Database, userId: string, c: Call) {
 }
 
 async function readValue(req: Request) {
-  const limit = LIMITS.valueBytes + 1024;
-  if (Number(req.headers.get("content-length") ?? 0) > limit) throw new Problem(413, "value too large");
-  const reader = req.body?.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  while (reader) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.length;
-    if (total > limit) {
-      await reader.cancel();
-      throw new Problem(413, "value too large");
-    }
-    chunks.push(value);
-  }
+  const text = await readBody(req, LIMITS.valueBytes + 1024);
   let body: unknown;
   try {
-    body = JSON.parse(await new Blob(chunks as BlobPart[]).text());
+    body = JSON.parse(text);
   } catch {
     throw new Problem(400, "body must be JSON");
   }
@@ -141,16 +117,13 @@ async function perform(db: Database, userId: string, c: Call, req: Request) {
   }
 }
 
-type Key = { id: string; user_id: string; scope: "full" | "read"; expires_at: string | null; revoked_at: string | null };
-
-export async function handle(req: Request): Promise<Response> {
+export async function handle(req: Request, { db, limiter, later, secret, insecure }: Cloud): Promise<Response> {
   const started = Date.now();
-  const { db, limiter, later } = await cloud();
 
   const token = /^Bearer (bc_live_[0-9a-f]{48})$/.exec(req.headers.get("authorization") ?? "")?.[1];
   if (!token) return reply({ error: "missing or malformed API key (Authorization: Bearer bc_live_...)" }, 401);
   const key = await db
-    .prepare("SELECT id, user_id, scope, expires_at, revoked_at FROM api_keys WHERE hash = ?")
+    .prepare("SELECT id, user_id, scope, expires_at, revoked_at, budget_id FROM api_keys WHERE hash = ?")
     .bind(await sha256(token))
     .first<Key>();
   if (!key || key.revoked_at || (key.expires_at && key.expires_at <= now())) {
@@ -162,18 +135,27 @@ export async function handle(req: Request): Promise<Response> {
     return reply({ error: `rate limit: ${LIMITS.requestsPerMinute} requests a minute per account` }, 429);
   }
 
+  // The raw path, split before decoding, so "%2F" stays inside its name.
+  let parts: string[];
+  try {
+    parts = new URL(req.url).pathname.replace(/^\/api\/v1\//, "").split("/").map(decodeURIComponent);
+  } catch {
+    return reply({ error: "malformed path" }, 400);
+  }
+
+  const api: Api = { req, parts, key, db, secret, insecure, later, started };
+  if (parts[0] === "chat" || parts[0] === "embeddings" || parts[0] === "models") return gateway(api);
+  if (parts[0] === "sandboxes" || parts[0] === "checkpoints") return runner(api);
+  return memory(api);
+}
+
+async function memory(api: Api): Promise<Response> {
+  const { req, parts, key, db, later } = api;
   let call: Call | undefined;
   let cost = 0;
   let status = 200;
   let body: unknown;
   try {
-    // The raw path, split before decoding, so "%2F" stays inside its name.
-    let parts: string[];
-    try {
-      parts = new URL(req.url).pathname.replace(/^\/api\/v1\//, "").split("/").map(decodeURIComponent);
-    } catch {
-      throw new Problem(400, "malformed path");
-    }
     call = route(req.method, parts);
     if (key.scope === "read" && isWrite(call.op)) throw new Problem(403, "this key is read-only");
 
@@ -207,8 +189,6 @@ export async function handle(req: Request): Promise<Response> {
     }
   }
 
-  const op = call?.op ?? "other";
-  const at = now();
   const book = async () => {
     const statements = [];
     // A failed call costs nothing.
@@ -220,24 +200,7 @@ export async function handle(req: Request): Promise<Response> {
       );
     }
     const charged = status >= 400 ? 0 : cost;
-    statements.push(
-      db.prepare("UPDATE api_keys SET last_used_at = ? WHERE id = ?").bind(at, key.id),
-      db
-        .prepare(
-          `INSERT INTO usage_daily (user_id, day, key_id, op, requests, errors, cost_micro) VALUES (?, ?, ?, ?, 1, ?, ?)
-           ON CONFLICT (user_id, day, key_id, op) DO UPDATE SET requests = requests + 1, errors = errors + excluded.errors, cost_micro = cost_micro + excluded.cost_micro`,
-        )
-        .bind(key.user_id, at.slice(0, 10), key.id, op, status >= 400 ? 1 : 0, charged),
-    );
-    statements.push(
-      db
-        .prepare("INSERT INTO request_log (user_id, key_id, at, method, op, namespace, status, ms, cost_micro) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
-        .bind(key.user_id, key.id, at, req.method, op, call?.namespace ?? null, status, Date.now() - started, charged),
-    );
-    // Keep 30 days of log lines.
-    if (Math.random() < 0.01) {
-      statements.push(db.prepare("DELETE FROM request_log WHERE at < ?").bind(new Date(Date.now() - 30 * 86_400_000).toISOString()));
-    }
+    statements.push(...logStatements(api, { op: call?.op ?? "other", target: call?.namespace ?? null, status, cost: charged }));
     await db.batch(statements);
   };
   later(book().catch((err) => console.error("hosted api bookkeeping:", err)));

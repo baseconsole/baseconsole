@@ -14,6 +14,11 @@ export const LIMITS = {
   nameLength: 200,
   storedBytes: 10 * 1024 * 1024,
   activeKeys: 20,
+  providers: 10,
+  pricesPerProvider: 100,
+  gatewayBodyBytes: 4 * 1024 * 1024,
+  // Output tokens allowed per call on a budgeted key that names no maximum.
+  defaultMaxOutput: 4096,
 };
 
 export function money(micro: number, precise = false) {

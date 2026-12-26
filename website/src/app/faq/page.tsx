@@ -5,7 +5,7 @@ import { FAQ } from "@/lib/faq";
 
 export const metadata: Metadata = {
   title: "Questions about BaseConsole",
-  description: "What BaseConsole is, what it costs, how to install it, how isolated it is and how it compares with E2B.",
+  description: "What BaseConsole is, what it costs, how to install it, how isolated it is and how it compares with E2B, Daytona and Modal.",
   alternates: { canonical: "/faq" },
 };
 
