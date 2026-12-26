@@ -34,6 +34,8 @@ export const metadata: Metadata = {
     template: "%s | BaseConsole",
   },
   description: DESCRIPTION,
+  // Proves ownership to Google Search Console. Keep it, or verification lapses.
+  verification: { google: "XgZNR7nWxSdnyioHfzCvHNw1w8rRBwh0GfJlivGtLgg" },
   openGraph: { siteName: "BaseConsole", type: "website", description: DESCRIPTION },
 };
 
