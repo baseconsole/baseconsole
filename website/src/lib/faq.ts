@@ -10,7 +10,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     "q": "What does it cost?",
-    "a": "The software is free under the Apache-2.0 licence; you pay for the servers you run it on. Hosted prices have not been published."
+    "a": "The software is free under the Apache-2.0 licence; you pay for the servers you run it on. The hosted cloud is not on sale yet; its planned prices are $49 a month for Pro plus $0.035 per vCPU-hour and $0.011 per GiB-hour."
   },
   {
     "q": "How do I install it?",

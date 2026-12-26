@@ -13,8 +13,8 @@ const ROWS: [string, string, string][] = [
   ["How you get it", "Open source, self-hosted. Hosted cloud not yet available.", "Hosted service, with an open-source runtime you can self-host."],
   ["Isolation", "Linux namespaces via bubblewrap, shared host kernel.", "A Firecracker microVM per sandbox."],
   ["To self-host", "Linux with bubblewrap. No root or KVM.", "A Linux host with KVM for one machine, or a cloud deployment."],
-  ["Hosted price", "Not on sale.", "Hobby: free with $100 one-time credit. Pro: $150 a month plus usage."],
-  ["Hosted usage rate", "Not on sale.", "$0.0504 per vCPU-hour and $0.0162 per GiB-hour."],
+  ["Hosted price", "Planned, not on sale: Pro $49 a month plus usage.", "Hobby: free with $100 one-time credit. Pro: $150 a month plus usage."],
+  ["Hosted usage rate", "Planned: $0.035 per vCPU-hour and $0.011 per GiB-hour.", "$0.0504 per vCPU-hour and $0.0162 per GiB-hour."],
   ["License", "Apache-2.0", "Runtime: Apache-2.0"],
 ];
 

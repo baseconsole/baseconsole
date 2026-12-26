@@ -43,7 +43,7 @@ BaseConsole is an open-source control plane for AI agents. It runs commands in i
 Not yet. Today you run the server yourself on Linux. A hosted cloud is in development and you can join the waitlist on the pricing page.
 
 ### What does it cost?
-The software is free under the Apache-2.0 licence; you pay for the servers you run it on. Hosted prices have not been published.
+The software is free under the Apache-2.0 licence; you pay for the servers you run it on. The hosted cloud is not on sale yet; its planned prices are $49 a month for Pro plus $0.035 per vCPU-hour and $0.011 per GiB-hour.
 
 ### How do I install it?
 Clone the GitHub repository and build the server with Go. Install the Python SDK with pip from the GitHub URL, the Go SDK with go get, and build the TypeScript SDK from the repository. The SDKs are not yet published to PyPI or npm; the 0.0.1 package on PyPI is a placeholder.

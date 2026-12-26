@@ -7,17 +7,16 @@ import { WaitlistForm } from "@/components/waitlist-form";
 export const metadata: Metadata = {
   title: "Pricing",
   description:
-    "BaseConsole is free and open source to self-host under Apache-2.0. A hosted cloud is in development and is not on sale yet.",
+    "BaseConsole is free and open source to self-host under Apache-2.0. A hosted cloud is planned at $49 a month plus usage and is not on sale yet.",
   alternates: { canonical: "/pricing" },
 };
 
-// Set this once the hosted prices are decided. While it is null the page
-// says so instead of showing a number.
-const CLOUD_PRICES: null | {
-  proMonthly: string;
-  vcpuHour: string;
-  gibHour: string;
-} = null;
+// Planned prices for the hosted cloud. Nothing is charged until it opens.
+const CLOUD_PRICES = {
+  proMonthly: "$49 a month",
+  vcpuHour: "$0.035",
+  gibHour: "$0.011",
+};
 
 const SELF_HOSTED = [
   "Sandboxed command execution",
@@ -60,13 +59,11 @@ export default function PricingPage() {
           </div>
           <div className={CARD}>
             <h2 className="font-medium text-lg">BaseConsole Cloud</h2>
-            <p className="mt-1 text-2xl font-semibold text-[var(--accent)]">
-              {CLOUD_PRICES ? CLOUD_PRICES.proMonthly : "Not yet on sale"}
-            </p>
+            <p className="mt-1 text-2xl font-semibold text-[var(--accent)]">{CLOUD_PRICES.proMonthly}</p>
             <p className="mt-2 text-sm text-[var(--text-dim)]">
-              {CLOUD_PRICES
-                ? `Planned prices: ${CLOUD_PRICES.vcpuHour} per vCPU-hour and ${CLOUD_PRICES.gibHour} per GiB-hour. Not on sale yet and nothing is charged today.`
-                : "A hosted control plane, so you do not run servers. Prices will be published before it opens, and nothing is charged today."}
+              Planned Pro price, plus usage at {CLOUD_PRICES.vcpuHour} per vCPU-hour and{" "}
+              {CLOUD_PRICES.gibHour} per GiB-hour. The hosted cloud is not on sale yet and nothing is
+              charged today.
             </p>
             <p className="mt-6 mb-4 text-sm">Leave your email to hear when it opens.</p>
             <WaitlistForm />
