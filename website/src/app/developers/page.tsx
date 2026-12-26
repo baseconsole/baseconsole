@@ -18,7 +18,7 @@ BASECONSOLE_ADDR=127.0.0.1:8080 ./baseconsole-server`;
 const SNIPPETS: { name: string; install: string; code: string }[] = [
   {
     name: "Python",
-    install: 'pip install "git+https://github.com/baseconsole/baseconsole.git"',
+    install: 'pip install baseconsole',
     code: `from baseconsole import BaseConsole
 
 bc = BaseConsole("http://127.0.0.1:8080")
@@ -56,6 +56,18 @@ await sb.destroy();`,
   },
 ];
 
+const KEYS = `export BASECONSOLE_API_KEY=your-admin-key   # set this before starting the server
+
+# issue a key for one customer; it is shown once
+curl -X POST http://127.0.0.1:8080/v1/admin/keys \\
+  -H "Authorization: Bearer $BASECONSOLE_API_KEY" \\
+  -d '{"tenant": "acme", "name": "ci"}'
+
+# change that customer's limits
+curl -X PUT http://127.0.0.1:8080/v1/admin/tenants/acme/limits \\
+  -H "Authorization: Bearer $BASECONSOLE_API_KEY" \\
+  -d '{"max_sandboxes": 50, "requests_per_minute": 3000}'`;
+
 const PRE = "text-xs bg-[var(--terminal-bg)] text-[var(--terminal-text)] rounded-sm p-4 overflow-x-auto";
 const CARD = "rounded-sm border border-[var(--border)] bg-[var(--bg-elev)] p-6";
 
@@ -84,7 +96,8 @@ export default function DevelopersPage() {
 
         <h2 className="mt-12 font-medium">2. Run a command in a sandbox</h2>
         <p className="mt-2 text-sm text-[var(--text-dim)]">
-          The packages are not on PyPI or npm yet, so install the SDKs from GitHub.
+          The Python package is on PyPI. Go installs from GitHub. The TypeScript SDK is not on npm yet, so
+          build it from the repository.
         </p>
         <div className="mt-4 space-y-6">
           {SNIPPETS.map((s) => (
@@ -94,6 +107,16 @@ export default function DevelopersPage() {
               <pre className={`mt-3 ${PRE}`}><code>{s.code}</code></pre>
             </div>
           ))}
+        </div>
+
+        <h2 id="keys" className="mt-12 font-medium scroll-mt-20">3. Give each customer their own key</h2>
+        <p className="mt-2 text-sm text-[var(--text-dim)]">
+          Each customer sees only their own sandboxes, memory and checkpoints, and starts with default
+          limits on sandboxes, concurrent commands, requests, run time, checkpoints and stored memory.
+          Disk use is not limited.
+        </p>
+        <div className={`mt-4 ${CARD}`}>
+          <pre className={PRE}><code>{KEYS}</code></pre>
         </div>
 
         <div id="api-reference" className={`mt-12 ${CARD} scroll-mt-20`}>

@@ -19,6 +19,10 @@ const SECTIONS = [
     name: "Checkpoint & fork",
     body: "POST /v1/sandboxes/{id}/checkpoints snapshots a sandbox's filesystem and a memory namespace together. POST /v1/checkpoints/{id}/fork then creates as many independent branches from that point as you need, each with its own isolated state - useful for trying several agent strategies from the same starting point without re-running everything that got you there.",
   },
+  {
+    name: "Per-customer keys and limits",
+    body: "Issue a separate API key for each customer with POST /v1/admin/keys. Each one sees only its own sandboxes, memory and checkpoints, within limits you set on sandboxes, concurrent commands, requests per minute, run time, checkpoints and stored memory. Disk use is not limited yet.",
+  },
 ];
 
 export const metadata: Metadata = {

@@ -14,7 +14,11 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     "q": "How do I install it?",
-    "a": "Clone the GitHub repository and build the server with Go. Install the Python SDK with pip from the GitHub URL, the Go SDK with go get, and build the TypeScript SDK from the repository. The SDKs are not yet published to PyPI or npm; the 0.0.1 package on PyPI is a placeholder."
+    "a": "Run the server from a clone of the GitHub repository, built with Go. Install the Python SDK with pip install baseconsole, the Go SDK with go get, and build the TypeScript SDK from the repository. The TypeScript SDK is not yet on npm."
+  },
+  {
+    "q": "Can I give each of my users their own API key?",
+    "a": "Yes, on your own server. Set BASECONSOLE_API_KEY as the admin key, then issue a key for each user with POST /v1/admin/keys. Each sees only its own sandboxes, memory and checkpoints, within limits you can change. Disk use is not limited, and all sandboxes share one kernel."
   },
   {
     "q": "How strong is the isolation?",

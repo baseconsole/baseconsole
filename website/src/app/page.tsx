@@ -62,7 +62,7 @@ const FOUNDRY_STAGES = [
 ];
 
 const SDKS = [
-  { name: "Python", install: 'pip install "git+https://github.com/baseconsole/baseconsole.git"' },
+  { name: "Python", install: 'pip install baseconsole' },
   { name: "Go", install: "go get github.com/baseconsole/baseconsole/sdk/go" },
   { name: "TypeScript", install: "build from sdk/typescript in the repo" },
 ];

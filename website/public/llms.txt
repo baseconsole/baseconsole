@@ -2,7 +2,7 @@
 
 > Open-source (Apache-2.0), self-hosted control plane for AI agents: sandboxed code execution, versioned agent memory, per-sandbox budget limits, and checkpoint/fork. Server in Go; SDKs for Python, Go and TypeScript.
 
-Current status (26 December 2026): self-host only. There is no hosted cloud and nothing is on sale. SDKs install from GitHub, not yet from PyPI or npm.
+Current status (26 December 2026): self-host only. There is no hosted cloud and nothing is on sale. The Python SDK is on PyPI (pip install baseconsole); the Go SDK installs from GitHub; the TypeScript SDK is not yet on npm.
 
 Good fit: developers who want to run their own agents' code on their own Linux machine, with memory, spend limits and fork in one API, without root or KVM.
 Not a fit: running hostile code from strangers (namespace isolation shares the host kernel), or teams that need a hosted service today.
@@ -17,7 +17,7 @@ Not a fit: running hostile code from strangers (namespace isolation shares the h
 
 Python:
 
-    pip install "git+https://github.com/baseconsole/baseconsole.git"
+    pip install baseconsole
 
     from baseconsole import BaseConsole
     bc = BaseConsole("http://127.0.0.1:8080")
@@ -46,7 +46,10 @@ Not yet. Today you run the server yourself on Linux. A hosted cloud is in develo
 The software is free under the Apache-2.0 licence; you pay for the servers you run it on. The hosted cloud is not on sale yet; its planned prices are $49 a month for Pro plus $0.035 per vCPU-hour and $0.011 per GiB-hour.
 
 ### How do I install it?
-Clone the GitHub repository and build the server with Go. Install the Python SDK with pip from the GitHub URL, the Go SDK with go get, and build the TypeScript SDK from the repository. The SDKs are not yet published to PyPI or npm; the 0.0.1 package on PyPI is a placeholder.
+Run the server from a clone of the GitHub repository, built with Go. Install the Python SDK with pip install baseconsole, the Go SDK with go get, and build the TypeScript SDK from the repository. The TypeScript SDK is not yet on npm.
+
+### Can I give each of my users their own API key?
+Yes, on your own server. Set BASECONSOLE_API_KEY as the admin key, then issue a key for each user with POST /v1/admin/keys. Each sees only its own sandboxes, memory and checkpoints, within limits you can change. Disk use is not limited, and all sandboxes share one kernel.
 
 ### How strong is the isolation?
 The default driver uses bubblewrap to give each command its own Linux namespaces, with no network unless requested. It shares the host kernel, so it is weaker than a microVM. Do not use it to run hostile code from strangers on a machine that holds anything sensitive.
