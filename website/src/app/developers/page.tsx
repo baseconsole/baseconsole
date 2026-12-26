@@ -44,9 +44,7 @@ fmt.Print(res.Stdout)`,
   },
   {
     name: "TypeScript",
-    install: `cd baseconsole/sdk/typescript && npm install && npm run build
-# then, in your project:
-npm install /path/to/baseconsole/sdk/typescript`,
+    install: "npm install @baseconsole/sdk",
     code: `import { BaseConsole } from "@baseconsole/sdk";
 
 const bc = new BaseConsole("http://127.0.0.1:8080");
@@ -96,8 +94,7 @@ export default function DevelopersPage() {
 
         <h2 className="mt-12 font-medium">2. Run a command in a sandbox</h2>
         <p className="mt-2 text-sm text-[var(--text-dim)]">
-          The Python package is on PyPI. Go installs from GitHub. The TypeScript SDK is not on npm yet, so
-          build it from the repository.
+          The Python package is on PyPI and the TypeScript package is on npm. Go installs from GitHub.
         </p>
         <div className="mt-4 space-y-6">
           {SNIPPETS.map((s) => (

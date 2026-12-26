@@ -14,7 +14,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     "q": "How do I install it?",
-    "a": "Run the server from a clone of the GitHub repository, built with Go. Install the Python SDK with pip install baseconsole, the Go SDK with go get, and build the TypeScript SDK from the repository. The TypeScript SDK is not yet on npm."
+    "a": "Run the server from a clone of the GitHub repository, built with Go. Install the Python SDK with pip install baseconsole, the TypeScript SDK with npm install @baseconsole/sdk, and the Go SDK with go get."
   },
   {
     "q": "Can I give each of my users their own API key?",
