@@ -71,9 +71,14 @@ func (s *Store) Empty() bool {
 	return len(s.records) == 0
 }
 
+// ValidTenant reports whether a key can be issued for tenant.
+func ValidTenant(tenant string) bool {
+	return tenant != "default" && tenantPattern.MatchString(tenant)
+}
+
 // Create issues a key for tenant and returns it with the secret.
 func (s *Store) Create(tenant, name string, allowNetwork bool) (Key, string, error) {
-	if tenant == "default" || !tenantPattern.MatchString(tenant) {
+	if !ValidTenant(tenant) {
 		return Key{}, "", ErrInvalidTenant
 	}
 	id, err := randomHex(8)

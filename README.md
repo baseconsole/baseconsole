@@ -168,9 +168,39 @@ key. `GET /v1/admin/keys` lists keys, and
   authentication. Once a key exists, authentication stays on even if the
   admin key is unset.
 
-**Not yet covered:** there are no per-tenant quotas on sandboxes, memory,
-disk or CPU, no rate limits, and all sandboxes share the host kernel.
-Do not treat this as enough to host mutually untrusted strangers.
+### Limits
+
+Every issued key's tenant is limited. These are the defaults:
+
+| Limit | Default |
+|---|---|
+| `max_sandboxes` | 10 |
+| `max_concurrent_execs` | 5 |
+| `requests_per_minute` | 600 |
+| `max_exec_seconds` | 300 |
+| `max_sandbox_memory_mb` | 1024 |
+| `max_sandbox_cpu_percent` | 100 |
+| `max_checkpoints` | 20 |
+| `max_stored_memory_bytes` | 64 MiB |
+
+Change them for one tenant with the admin key. Send only the fields you
+want to differ from the default; each call replaces the earlier ones.
+
+```
+curl -X PUT http://localhost:8080/v1/admin/tenants/acme/limits \
+  -H "Authorization: Bearer $BASECONSOLE_API_KEY" \
+  -d '{"max_sandboxes": 50, "requests_per_minute": 3000}'
+```
+
+`GET` on the same path returns the limits in force and current usage.
+The admin key is not limited. For every caller, a request body is capped
+at 1 MiB and each of stdout and stderr at 4 MiB.
+
+**Not covered:** disk used inside a sandbox or by checkpoint snapshots is
+not limited, so put the state directory on its own volume. Memory and CPU
+caps need a delegated cgroup; each exec reports whether they applied.
+All sandboxes share the host kernel. Do not treat this as enough to host
+mutually untrusted strangers.
 
 ## Isolation: what's real and what isn't yet
 

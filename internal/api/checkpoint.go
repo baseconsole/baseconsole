@@ -20,6 +20,7 @@ type workDirProvider interface {
 func (s *Server) routeCheckpoints() {
 	s.mux.HandleFunc("POST /v1/sandboxes/{id}/checkpoints", s.handleCreateCheckpoint)
 	s.mux.HandleFunc("GET /v1/checkpoints/{id}", s.handleGetCheckpoint)
+	s.mux.HandleFunc("DELETE /v1/checkpoints/{id}", s.handleDeleteCheckpoint)
 	s.mux.HandleFunc("POST /v1/checkpoints/{id}/fork", s.handleForkCheckpoint)
 }
 
@@ -48,6 +49,11 @@ func (s *Server) handleCreateCheckpoint(w http.ResponseWriter, r *http.Request) 
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
+	release, ok := s.reserveCheckpoint(w, callerOf(r))
+	if !ok {
+		return
+	}
+	defer release()
 	cp, err := s.checkpoints.Create(s.mem, id, namespace, wd.WorkDir(id))
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err)
@@ -62,6 +68,18 @@ func (s *Server) handleGetCheckpoint(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, publicCheckpoint(cp))
+}
+
+func (s *Server) handleDeleteCheckpoint(w http.ResponseWriter, r *http.Request) {
+	cp, ok := s.ownedCheckpoint(w, r)
+	if !ok {
+		return
+	}
+	if err := s.checkpoints.Delete(cp.ID); err != nil {
+		writeCheckpointErr(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 type forkCheckpointRequest struct {
@@ -98,6 +116,19 @@ func (s *Server) handleForkCheckpoint(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusForbidden, errNetworkNotAllowed)
 		return
 	}
+	if !s.capSandbox(w, caller, &req.MaxMemoryMB, &req.MaxCPUPercent) {
+		return
+	}
+	release, ok := s.reserveSandbox(w, caller)
+	if !ok {
+		return
+	}
+	defer release()
+	done, ok := s.reserveMemory(w, caller, s.forkSize(cp))
+	if !ok {
+		return
+	}
+	defer done()
 	sb, err := s.driver.Create(r.Context(), sandbox.Spec{
 		AllowNetwork:  req.AllowNetwork,
 		MaxMemoryMB:   req.MaxMemoryMB,

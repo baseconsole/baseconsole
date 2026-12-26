@@ -144,6 +144,34 @@ func (s *Store) Get(id string) (*Checkpoint, error) {
 	return cp, nil
 }
 
+// Count returns how many checkpoints match accepts.
+func (s *Store) Count(match func(*Checkpoint) bool) int {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	n := 0
+	for _, cp := range s.checkpoints {
+		if match(cp) {
+			n++
+		}
+	}
+	return n
+}
+
+// Delete removes a checkpoint and its filesystem snapshot. Sandboxes
+// already forked from it are unaffected.
+func (s *Store) Delete(id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, ok := s.checkpoints[id]; !ok {
+		return ErrNotFound
+	}
+	if err := os.RemoveAll(s.dir(id)); err != nil {
+		return fmt.Errorf("timetravel: delete checkpoint: %w", err)
+	}
+	delete(s.checkpoints, id)
+	return nil
+}
+
 // Fork materializes a checkpoint into a fresh, independent state: it
 // copies the checkpoint's filesystem snapshot into destWorkDir (the new
 // sandbox's own working directory), and seeds a brand new memory

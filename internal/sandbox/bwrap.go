@@ -1,7 +1,6 @@
 package sandbox
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"os"
@@ -176,7 +175,7 @@ func (d *BwrapDriver) Exec(ctx context.Context, sandboxID string, req ExecReques
 	// inside the sandbox, so /proc/1/environ would still expose whatever
 	// environment bwrap itself was started with. Start it with none.
 	cmd.Env = []string{}
-	var stdout, stderr bytes.Buffer
+	var stdout, stderr cappedBuffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 
@@ -188,7 +187,7 @@ func (d *BwrapDriver) Exec(ctx context.Context, sandboxID string, req ExecReques
 	// cgroup immediately, then waits.
 	limitsApplied := false
 	limitsNote := ""
-	cgPath, cgOK, cgErr := d.cg.prepare(sandboxID, spec.MaxMemoryMB, spec.MaxCPUPercent)
+	cgPath, cgOK, cgErr := d.cg.prepare(NewID(sandboxID), spec.MaxMemoryMB, spec.MaxCPUPercent)
 	if cgErr != nil {
 		limitsNote = cgErr.Error()
 	}

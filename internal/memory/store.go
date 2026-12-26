@@ -39,9 +39,29 @@ type Store struct {
 
 	mu   sync.RWMutex
 	data map[string]map[string][]Entry // namespace -> key -> versions, oldest first
+	size map[string]int64              // namespace -> bytes charged by EntrySize
 
 	fileMu sync.Mutex
-	files  map[string]*os.File // namespace -> open append handle
+}
+
+// EntrySize is what one version counts for against a storage quota. The
+// fixed part stands for timestamps and indexing, so that a flood of tiny
+// writes is not free.
+func EntrySize(key string, value json.RawMessage) int64 {
+	return int64(len(key)+len(value)) + 128
+}
+
+// Usage adds up the stored bytes of every namespace match accepts.
+func (s *Store) Usage(match func(namespace string) bool) int64 {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	var total int64
+	for ns, n := range s.size {
+		if match(ns) {
+			total += n
+		}
+	}
+	return total
 }
 
 // Open creates (if needed) the root directory and replays every
@@ -52,9 +72,9 @@ func Open(root string) (*Store, error) {
 		return nil, fmt.Errorf("memory: create root: %w", err)
 	}
 	s := &Store{
-		root:  root,
-		data:  make(map[string]map[string][]Entry),
-		files: make(map[string]*os.File),
+		root: root,
+		data: make(map[string]map[string][]Entry),
+		size: make(map[string]int64),
 	}
 	entries, err := os.ReadDir(root)
 	if err != nil {
@@ -103,20 +123,19 @@ func (s *Store) indexEntry(namespace string, e Entry) {
 		s.data[namespace] = make(map[string][]Entry)
 	}
 	s.data[namespace][e.Key] = append(s.data[namespace][e.Key], e)
+	s.size[namespace] += EntrySize(e.Key, e.Value)
 }
 
 func (s *Store) appendToLog(namespace string, e Entry) error {
 	s.fileMu.Lock()
 	defer s.fileMu.Unlock()
-	f, ok := s.files[namespace]
-	if !ok {
-		var err error
-		f, err = os.OpenFile(s.logPath(namespace), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
-		if err != nil {
-			return err
-		}
-		s.files[namespace] = f
+	// Opened per write. Keeping one handle per namespace would let a
+	// caller exhaust the process's file descriptors by inventing names.
+	f, err := os.OpenFile(s.logPath(namespace), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+	if err != nil {
+		return err
 	}
+	defer f.Close()
 	line, err := json.Marshal(e)
 	if err != nil {
 		return err
@@ -224,15 +243,5 @@ func (s *Store) ListKeys(namespace string) []string {
 	return keys
 }
 
-// Close flushes and closes every open namespace log file.
-func (s *Store) Close() error {
-	s.fileMu.Lock()
-	defer s.fileMu.Unlock()
-	var firstErr error
-	for _, f := range s.files {
-		if err := f.Close(); err != nil && firstErr == nil {
-			firstErr = err
-		}
-	}
-	return firstErr
-}
+// Close is kept for callers; every write is already synced and closed.
+func (s *Store) Close() error { return nil }

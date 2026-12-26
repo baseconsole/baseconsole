@@ -24,6 +24,7 @@ type principal struct {
 	tenant       string
 	admin        bool
 	allowNetwork bool
+	limited      bool // an issued key: tenant limits apply
 }
 
 type principalKey struct{}
@@ -53,7 +54,7 @@ func (s *Server) authenticate(r *http.Request) (principal, error) {
 	}
 	if s.keys != nil {
 		if k, ok := s.keys.Lookup(token); ok {
-			return principal{tenant: k.Tenant, allowNetwork: k.AllowNetwork}, nil
+			return principal{tenant: k.Tenant, allowNetwork: k.AllowNetwork, limited: true}, nil
 		}
 	}
 	return principal{}, errBadAuth
@@ -72,6 +73,8 @@ func (s *Server) routesKeys() {
 	s.mux.HandleFunc("POST /v1/admin/keys", s.adminOnly(s.handleCreateKey))
 	s.mux.HandleFunc("GET /v1/admin/keys", s.adminOnly(s.handleListKeys))
 	s.mux.HandleFunc("DELETE /v1/admin/keys/{id}", s.adminOnly(s.handleRevokeKey))
+	s.mux.HandleFunc("GET /v1/admin/tenants/{tenant}/limits", s.adminOnly(s.handleGetLimits))
+	s.mux.HandleFunc("PUT /v1/admin/tenants/{tenant}/limits", s.adminOnly(s.handleSetLimits))
 }
 
 func (s *Server) adminOnly(next http.HandlerFunc) http.HandlerFunc {

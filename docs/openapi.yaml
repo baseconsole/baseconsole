@@ -413,6 +413,15 @@ paths:
               schema: { $ref: "#/components/schemas/Checkpoint" }
         "404":
           $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [checkpoints]
+      summary: Delete a checkpoint and its filesystem snapshot
+      description: Sandboxes already forked from it are unaffected.
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          $ref: "#/components/responses/NotFound"
 
   /v1/checkpoints/{id}/fork:
     parameters:
@@ -522,6 +531,52 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /v1/admin/tenants/{tenant}/limits:
+    parameters:
+      - name: tenant
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [keys]
+      summary: Limits in force for a tenant, and its current usage (admin key only)
+      responses:
+        "200":
+          description: Limits and usage
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TenantLimits" }
+        "403":
+          description: The caller is not using the admin key
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    put:
+      tags: [keys]
+      summary: Replace a tenant's limit overrides (admin key only)
+      description: Omitted or zero fields use the default. Unknown fields are rejected.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Limits" }
+      responses:
+        "200":
+          description: Limits now in force, and usage
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TenantLimits" }
+        "400":
+          description: Unknown field, negative value or invalid tenant name
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: The caller is not using the admin key
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -536,6 +591,11 @@ components:
         tenants' IDs answer 404. The admin key works in the "default"
         tenant. With no admin key and no key ever issued, every request
         succeeds unauthenticated.
+
+        Issued keys are also limited per tenant. A request over the rate,
+        sandbox or concurrent-exec limit answers 429 with Retry-After;
+        one over the checkpoint, storage, memory or CPU limit answers
+        403; a timeout_sec over the limit answers 400.
 
   parameters:
     SandboxID:
@@ -615,6 +675,31 @@ components:
         revoked_at: { type: string, format: date-time }
       required: [id, tenant, allow_network, created_at]
 
+    Limits:
+      type: object
+      properties:
+        max_sandboxes: { type: integer, default: 10 }
+        max_concurrent_execs: { type: integer, default: 5 }
+        requests_per_minute: { type: integer, default: 600 }
+        max_exec_seconds: { type: integer, default: 300 }
+        max_sandbox_memory_mb: { type: integer, default: 1024 }
+        max_sandbox_cpu_percent: { type: integer, default: 100 }
+        max_checkpoints: { type: integer, default: 20 }
+        max_stored_memory_bytes: { type: integer, default: 67108864 }
+
+    TenantLimits:
+      type: object
+      properties:
+        tenant: { type: string }
+        limits: { $ref: "#/components/schemas/Limits" }
+        usage:
+          type: object
+          properties:
+            sandboxes: { type: integer }
+            running_execs: { type: integer }
+            checkpoints: { type: integer }
+            stored_memory_bytes: { type: integer }
+
     # --- Sandbox / Exec: Go-default (capitalized) field names ---
     CreateSandboxRequest:
       type: object
@@ -629,7 +714,9 @@ components:
           description: No network namespace with a route out unless explicitly true.
         max_memory_mb:
           type: integer
-          description: 0 means "use the driver's default limit", never "unlimited".
+          description: |
+            For an issued key, 0 means the tenant's limit and asking for
+            more than the limit is refused. For the admin key, 0 means no cap.
         max_cpu_percent:
           type: integer
         max_budget_usd:

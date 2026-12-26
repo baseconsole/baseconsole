@@ -12,11 +12,13 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/baseconsole/baseconsole/internal/api"
 	"github.com/baseconsole/baseconsole/internal/apikeys"
 	"github.com/baseconsole/baseconsole/internal/guard"
 	"github.com/baseconsole/baseconsole/internal/memory"
+	"github.com/baseconsole/baseconsole/internal/quota"
 	"github.com/baseconsole/baseconsole/internal/sandbox"
 	"github.com/baseconsole/baseconsole/internal/timetravel"
 	"github.com/baseconsole/baseconsole/web"
@@ -60,6 +62,12 @@ func main() {
 	}
 	srv.SetKeyStore(keys)
 
+	quotas, err := quota.Open(filepath.Join(stateDir, "limits.json"))
+	if err != nil {
+		log.Fatalf("open tenant limits: %v", err)
+	}
+	srv.SetQuotas(quotas)
+
 	apiKey := os.Getenv("BASECONSOLE_API_KEY")
 	switch {
 	case apiKey != "":
@@ -82,5 +90,8 @@ func main() {
 		addr = ":8080"
 	}
 	fmt.Printf("baseconsole server listening on %s (driver: %s, state: %s)\n", addr, driver.Name(), stateDir)
-	log.Fatal(http.ListenAndServe(addr, srv))
+	// The header timeout stops idle half-open requests from piling up.
+	// There is no write timeout: an exec may legitimately take minutes.
+	httpServer := &http.Server{Addr: addr, Handler: srv, ReadHeaderTimeout: 10 * time.Second}
+	log.Fatal(httpServer.ListenAndServe())
 }

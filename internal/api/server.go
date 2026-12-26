@@ -9,9 +9,9 @@ import (
 	"log"
 	"net/http"
 	"strings"
-	"time"
 
 	"github.com/baseconsole/baseconsole/internal/apikeys"
+	"github.com/baseconsole/baseconsole/internal/quota"
 
 	"github.com/baseconsole/baseconsole/internal/guard"
 	"github.com/baseconsole/baseconsole/internal/memory"
@@ -28,10 +28,11 @@ type Server struct {
 	mux         *http.ServeMux
 	apiKey      string
 	keys        *apikeys.Store
+	quotas      *quota.Manager
 }
 
 func NewServer(driver sandbox.Driver, reg *sandbox.Registry, mem *memory.Store, g *guard.Guard, checkpoints *timetravel.Store) *Server {
-	s := &Server{driver: driver, reg: reg, mem: mem, guard: g, checkpoints: checkpoints, mux: http.NewServeMux()}
+	s := &Server{driver: driver, reg: reg, mem: mem, guard: g, checkpoints: checkpoints, mux: http.NewServeMux(), quotas: quota.New()}
 	s.routes()
 	s.routesMemory()
 	s.routesBudget()
@@ -59,6 +60,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		r = withPrincipal(r, p)
+		r.Body = http.MaxBytesReader(w, r.Body, maxRequestBytes)
+		if !s.allowRequest(w, p) {
+			return
+		}
 	}
 	s.mux.ServeHTTP(w, r)
 }
@@ -97,6 +102,14 @@ func (s *Server) handleCreate(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusForbidden, errNetworkNotAllowed)
 		return
 	}
+	if !s.capSandbox(w, caller, &req.MaxMemoryMB, &req.MaxCPUPercent) {
+		return
+	}
+	release, ok := s.reserveSandbox(w, caller)
+	if !ok {
+		return
+	}
+	defer release()
 	spec := sandbox.Spec{
 		Image:         req.Image,
 		AllowNetwork:  req.AllowNetwork,
@@ -174,7 +187,11 @@ func (s *Server) handleExec(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, errNoCommand)
 		return
 	}
-	timeout := time.Duration(req.TimeoutSec) * time.Second
+	timeout, done, ok := s.startExec(w, callerOf(r), req.TimeoutSec)
+	if !ok {
+		return
+	}
+	defer done()
 	result, err := s.driver.Exec(r.Context(), id, sandbox.ExecRequest{
 		Cmd:     req.Cmd,
 		Env:     req.Env,

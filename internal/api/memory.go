@@ -32,6 +32,11 @@ func (s *Server) handleMemorySet(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
+	done, ok := s.reserveMemory(w, callerOf(r), memory.EntrySize(r.PathValue("key"), req.Value))
+	if !ok {
+		return
+	}
+	defer done()
 	entry, err := s.mem.Set(ns, r.PathValue("key"), req.Value)
 	if err != nil {
 		status := http.StatusInternalServerError
@@ -98,6 +103,17 @@ func (s *Server) handleMemoryRollback(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
+	// A rollback stores the old value again, so it counts too.
+	old, err := s.mem.GetVersion(ns, r.PathValue("key"), v)
+	if err != nil {
+		writeMemErr(w, err)
+		return
+	}
+	done, ok := s.reserveMemory(w, callerOf(r), memory.EntrySize(old.Key, old.Value))
+	if !ok {
+		return
+	}
+	defer done()
 	entry, err := s.mem.Rollback(ns, r.PathValue("key"), v)
 	if err != nil {
 		writeMemErr(w, err)
