@@ -16,6 +16,8 @@ export const SITE_COMMANDS: Command[] = [
   { label: "Pricing", group: "Page", href: "/pricing", words: "cost plans pro free waitlist" },
   { label: "Compare with E2B, Daytona and Modal", group: "Page", href: "/compare", words: "alternative versus vs" },
   { label: "Questions", group: "Page", href: "/faq", words: "faq help" },
+  { label: "Terms of service", group: "Page", href: "/terms", words: "legal conditions limits acceptable use" },
+  { label: "Privacy notice", group: "Page", href: "/privacy", words: "popia personal information data cookies delete account" },
   { label: "Quickstart", group: "Docs", href: "/developers", words: "install sdk python go typescript getting started" },
   { label: "Give each customer their own key", group: "Docs", href: "/developers#keys", words: "tenant admin limits" },
   { label: "Call models through one API", group: "Docs", href: "/developers#model-gateway", words: "openai chat completions gateway base url" },

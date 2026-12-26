@@ -90,6 +90,11 @@ export default async function LoginPage({
               Each way of signing in is its own account, so use the same one each time.
             </p>
           )}
+          <p className="mt-4 text-xs text-[var(--text-faint)]">
+            By signing in you agree to the{" "}
+            <Link href="/terms" className="underline underline-offset-4">terms of service</Link>. See the{" "}
+            <Link href="/privacy" className="underline underline-offset-4">privacy notice</Link>.
+          </p>
           <p className="mt-4 text-sm">
             <Link href="/developers" className="underline underline-offset-4">
               Or run the open-source server yourself

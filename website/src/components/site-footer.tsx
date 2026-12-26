@@ -32,6 +32,8 @@ const COLUMNS: { title: string; links: { href: string; label: string; external?:
   {
     title: "Company",
     links: [
+      { href: "/terms", label: "Terms" },
+      { href: "/privacy", label: "Privacy" },
       { href: "https://baseconsole.dev", label: "baseconsole.dev", external: true },
     ],
   },
@@ -40,8 +42,8 @@ const COLUMNS: { title: string; links: { href: string; label: string; external?:
 export function SiteFooter() {
   return (
     <footer className="bg-[var(--header-bg)] text-[var(--header-text-dim)]">
-      <div className="max-w-6xl mx-auto w-full px-8 py-12 grid grid-cols-2 sm:grid-cols-3 gap-8">
-        <div className="col-span-2 sm:col-span-1">
+      <div className="max-w-6xl mx-auto w-full px-8 py-12 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-8">
+        <div className="col-span-2 sm:col-span-3 md:col-span-1">
           <span className="font-display font-semibold text-lg text-[var(--header-text)]">
             Base<span className="text-[var(--header-accent)]">Console</span>
           </span>
