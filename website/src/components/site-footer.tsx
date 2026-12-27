@@ -50,6 +50,12 @@ export function SiteFooter() {
           <p className="mt-3 text-sm">
             The control plane for autonomous AI agents.
           </p>
+          <p className="mt-3 text-sm">
+            Need help?{" "}
+            <a href="mailto:support@baseconsole.dev" className="underline underline-offset-4 hover:text-[var(--header-text)]">
+              support@baseconsole.dev
+            </a>
+          </p>
         </div>
         {COLUMNS.map((col) => (
           <div key={col.title}>

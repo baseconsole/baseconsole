@@ -3,8 +3,8 @@ import { SiteFooter } from "@/components/site-footer";
 
 export const OPERATOR =
   "Afrosoltech (Pty) Ltd, 478 Festival Street, Hatfield, Pretoria 0083, South Africa";
-export const CONTACT = "baseconsole.dev@gmail.com";
-const UPDATED = "26 December 2026";
+export const CONTACT = "support@baseconsole.dev";
+const UPDATED = "27 December 2026";
 
 export const LINK = "underline underline-offset-4 hover:text-[var(--accent)]";
 

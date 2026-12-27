@@ -100,6 +100,10 @@ export default async function LoginPage({
               Or run the open-source server yourself
             </Link>
           </p>
+          <p className="mt-4 text-sm">
+            Trouble signing in? Email{" "}
+            <a href="mailto:support@baseconsole.dev" className="underline underline-offset-4">support@baseconsole.dev</a>.
+          </p>
         </div>
       </div>
 

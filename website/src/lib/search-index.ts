@@ -26,5 +26,6 @@ export const SITE_COMMANDS: Command[] = [
   { label: "Foundry: evaluate and sign releases", group: "Product", href: "https://foundry.baseconsole.dev", words: "eval gate artifact" },
   { label: "Source code on GitHub", group: "Project", href: REPO, words: "open source repository" },
   { label: "Report a problem", group: "Project", href: `${REPO}/issues`, words: "bug issue support contact" },
+  { label: "Email support", group: "Project", href: "mailto:support@baseconsole.dev", words: "help contact assistance problem" },
   ...FAQ.map(({ q, a }): Command => ({ label: q, group: "Question", href: `/faq#${slug(q)}`, words: a })),
 ];

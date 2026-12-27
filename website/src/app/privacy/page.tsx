@@ -69,7 +69,8 @@ export default function PrivacyPage() {
       <h2>Who else processes it</h2>
       <ul className="list-disc space-y-1 pl-5">
         <li><strong>Cloudflare</strong> hosts the service and its database and provides the analytics.</li>
-        <li><strong>GitHub or Google</strong> confirm who you are when you sign in with them. Google also hosts the mailbox that receives messages you send us and notices of waitlist sign-ups.</li>
+        <li><strong>GitHub or Google</strong> confirm who you are when you sign in with them.</li>
+        <li><strong>Zoho</strong> hosts the mailbox that receives messages you send us and notices of waitlist sign-ups.</li>
         <li><strong>Resend</strong> delivers our email.</li>
         <li><strong>The model providers and servers you connect</strong> receive what you send them through us.</li>
       </ul>

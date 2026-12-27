@@ -76,7 +76,7 @@ export function CommandSearch({
 
   function go(command: Command) {
     dialog.current?.close();
-    if (command.href.startsWith("http")) window.location.assign(command.href);
+    if (/^(https?|mailto):/.test(command.href)) window.location.assign(command.href);
     else router.push(command.href);
   }
 

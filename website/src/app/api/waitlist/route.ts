@@ -38,7 +38,7 @@ import { NextResponse } from "next/server";
 // A narrow character set on purpose: the address is put into the HTML of
 // the notification email, so no markup characters may get through.
 const EMAIL_RE = /^[a-z0-9._%+-]{1,64}@(?:[a-z0-9-]{1,63}\.){1,8}[a-z]{2,24}$/i;
-const NOTIFY_EMAIL = process.env.WAITLIST_NOTIFY_EMAIL || "baseconsole.dev@gmail.com";
+const NOTIFY_EMAIL = process.env.WAITLIST_NOTIFY_EMAIL || "support@baseconsole.dev";
 
 async function notifyWaitlistSignup(entry: { email: string; at: string }) {
   const apiKey = process.env.RESEND_API_KEY;

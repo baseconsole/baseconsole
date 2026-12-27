@@ -207,6 +207,16 @@ export function AppShell({
                 })}
               </div>
             ))}
+            <div className="mt-2 border-t border-[var(--border)] pt-2">
+              <a
+                href="mailto:support@baseconsole.dev"
+                className="app-shell-nav-item group relative flex h-9 items-center gap-3 border-l-[3px] border-transparent pl-[12px] pr-3 text-sm text-[var(--text-dim)] hover:bg-[var(--bg-elev)] hover:text-[var(--text)]"
+              >
+                <Icon name="help" size={18} />
+                <span className={folded}>Email support</span>
+                {rail && <Tip text="Email support" />}
+              </a>
+            </div>
           </nav>
         </div>
       </aside>
