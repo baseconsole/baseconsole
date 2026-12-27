@@ -38,7 +38,7 @@ export default async function LoginPage({
       <div className="flex items-center justify-center px-6 py-14">
         <div className="w-full max-w-sm">
           <Link href="/" className="logo-page mb-8 inline-block">
-            <Logo className="h-8" />
+            <Logo className="h-7" />
           </Link>
           <h1 className="text-2xl font-semibold">Sign in to BaseConsole</h1>
           <p className="mt-2 text-sm text-[var(--text-dim)]">The first sign-in creates your account.</p>

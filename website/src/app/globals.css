@@ -65,9 +65,9 @@
   --header-border: #34373A;
   --header-accent: #E8A33D;
 
-  /* The logo keeps its own colours; these suit the dark masthead. */
-  --logo-ink: #EFEBF2;
-  --logo-accent: #EE8E76;
+  /* The wordmark: "base" in the masthead text colour, "console" in its accent. */
+  --logo-ink: var(--header-text);
+  --logo-accent: var(--header-accent);
 
   --background: var(--bg);
   --foreground: var(--text);
@@ -239,7 +239,7 @@ dialog.search {
 dialog.search::backdrop { background: rgb(0 0 0 / 0.55); }
 
 /* The logo on a light page rather than the dark masthead. */
-:root[data-bg="g10"] .logo-page {
-  --logo-ink: #2B2433;
-  --logo-accent: #D4664F;
+.logo-page {
+  --logo-ink: var(--text);
+  --logo-accent: var(--accent);
 }

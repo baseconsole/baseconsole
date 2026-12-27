@@ -140,7 +140,7 @@ export function AppShell({
             <Icon name={menuOpen ? "close" : "menu"} size={20} />
           </button>
           <Link href="/" className="flex items-center">
-            <Logo className="h-6" />
+            <Logo className="h-5 sm:h-6" />
           </Link>
         </div>
         <div className="flex min-w-0 flex-1 justify-end md:justify-center">

@@ -34,7 +34,7 @@ export function SiteHeader() {
           className="shrink-0"
           onClick={() => setOpen(false)}
         >
-          <Logo className="h-6 sm:h-7" />
+          <Logo className="h-6" />
         </Link>
 
         <nav className="hidden lg:flex items-center gap-4 xl:gap-6 text-sm">
