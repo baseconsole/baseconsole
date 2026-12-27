@@ -1,6 +1,7 @@
 // A picture of the console for the landing page, with made-up data. It folds
 // its sidebar to icons on narrow screens, as the console itself can.
 import { Icon, type IconName } from "./icons";
+import { Logo } from "@/components/logo";
 
 const NAV: [string, IconName][] = [
   ["Overview", "overview"],
@@ -30,9 +31,7 @@ export function ConsolePreview() {
       <div className="border border-[var(--header-border)] bg-[var(--header-bg)] text-[var(--header-text)]">
         <div className="flex items-center gap-3 border-b border-[var(--header-border)] px-3 py-2">
           <Icon name="menu" />
-          <span className="font-display text-xs">
-            base<span className="text-[var(--header-accent)]">console</span>
-          </span>
+          <Logo className="h-4" />
           <span className="mx-auto hidden w-56 border border-[var(--header-border)] px-2 py-0.5 text-xs text-[var(--header-text-dim)] sm:block">
             Search
           </span>

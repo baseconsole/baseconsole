@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { CommandSearch } from "./command-search";
+import { Logo } from "@/components/logo";
 import { PreferencesPanel, PreferencesTrigger, usePrefs } from "./preferences-panel";
 import { SITE_COMMANDS } from "@/lib/search-index";
 
@@ -30,10 +31,10 @@ export function SiteHeader() {
       <div className="flex items-center justify-between gap-4 px-6 sm:px-8 py-4 max-w-6xl mx-auto w-full">
         <Link
           href="/"
-          className="font-display text-base tracking-tight text-[var(--header-text)]"
+          className="shrink-0"
           onClick={() => setOpen(false)}
         >
-          base<span className="text-[var(--header-accent)]">console</span>
+          <Logo className="h-6 sm:h-7" />
         </Link>
 
         <nav className="hidden lg:flex items-center gap-4 xl:gap-6 text-sm">

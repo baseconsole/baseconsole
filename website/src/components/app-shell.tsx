@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { CommandSearch, type Command } from "./command-search";
 import { Icon, type IconName } from "./icons";
+import { Logo } from "@/components/logo";
 import { PreferencesPanel, PreferencesTrigger, usePrefs } from "./preferences-panel";
 import { accountCommands } from "@/app/dashboard/actions";
 import { SITE_COMMANDS } from "@/lib/search-index";
@@ -138,8 +139,8 @@ export function AppShell({
           >
             <Icon name={menuOpen ? "close" : "menu"} size={20} />
           </button>
-          <Link href="/" className="font-display text-sm">
-            base<span className="text-[var(--header-accent)]">console</span>
+          <Link href="/" className="flex items-center">
+            <Logo className="h-6" />
           </Link>
         </div>
         <div className="flex min-w-0 flex-1 justify-end md:justify-center">

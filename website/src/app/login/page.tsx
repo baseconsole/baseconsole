@@ -3,6 +3,7 @@ import Link from "next/link";
 import { emailSignIn, providerSignIn } from "./actions";
 import { Icon, type IconName } from "@/components/icons";
 import { signInOptions } from "@/lib/sign-in-options";
+import { Logo } from "@/components/logo";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -36,8 +37,8 @@ export default async function LoginPage({
     <main className="grid min-h-screen flex-1 md:grid-cols-2">
       <div className="flex items-center justify-center px-6 py-14">
         <div className="w-full max-w-sm">
-          <Link href="/" className="mb-8 inline-block font-display">
-            base<span className="text-[var(--accent)]">console</span>
+          <Link href="/" className="logo-page mb-8 inline-block">
+            <Logo className="h-8" />
           </Link>
           <h1 className="text-2xl font-semibold">Sign in to BaseConsole</h1>
           <p className="mt-2 text-sm text-[var(--text-dim)]">The first sign-in creates your account.</p>

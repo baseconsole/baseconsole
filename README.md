@@ -1,3 +1,10 @@
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/baseconsole/baseconsole/main/docs/brand/logo.svg">
+    <img src="https://raw.githubusercontent.com/baseconsole/baseconsole/main/docs/brand/logo-on-light.svg" alt="BaseConsole" height="48">
+  </picture>
+</p>
+
 # baseconsole
 
 An open-source, self-hosted control plane for AI agents: sandboxed code
